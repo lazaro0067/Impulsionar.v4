@@ -1844,6 +1844,25 @@
   .igc-abas button.on { background:#0f172a; color:#fff; }
   .igc-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:12px; }
   .igc-kpi { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:12px 14px; } .igc-kpi b { display:block; font-size:24px; color:#0f172a; line-height:1.1; } .igc-kpi span { font-size:12px; color:#64748b; font-weight:600; }
+  .pil-topo { display:flex; justify-content:space-between; gap:14px; align-items:center; flex-wrap:wrap; background:linear-gradient(120deg,#fff 60%,#fdf2f8); } .pil-topo.on { border-color:#f0abfc; } .pil-topo h2 { margin:0 0 6px; font-size:19px; } .pil-topo p { margin:0; color:#475569; font-size:14px; line-height:1.55; max-width:760px; }
+  .pil-tag { font-size:12px; font-weight:800; padding:3px 9px; border-radius:20px; background:#e2e8f0; color:#475569; vertical-align:middle; } .pil-tag.on { background:#dcfce7; color:#15803d; }
+  .pil-bts { display:flex; gap:8px; flex-wrap:wrap; } .pil-bts button { width:auto; margin:0; } .pil-abas { margin:4px 0 12px; }
+  .pil-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(520px,1fr)); gap:12px; } .pil-item { display:flex; gap:14px; margin:0; } .pil-vid { width:200px; flex:0 0 200px; } .pil-vid video { width:100%; aspect-ratio:9/16; border-radius:12px; background:#0b1329; object-fit:cover; }
+  .pil-gerando { aspect-ratio:9/16; border-radius:12px; background:#f1f5f9; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; font-size:34px; } .pil-gerando small { font-size:12px; color:#64748b; text-align:center; padding:0 10px; }
+  .pil-txt { flex:1; min-width:0; display:flex; flex-direction:column; gap:8px; } .pil-frase { font-size:16px; line-height:1.45; } .pil-pq { color:#64748b; font-size:12.5px; } .pil-txt label, .pil-rot label { font-size:12px; font-weight:700; color:#334155; display:block; }
+  .pil-txt textarea, .pil-txt input, .pil-rot textarea, .pil-rot input { width:100%; margin-top:3px; font:inherit; font-size:13.5px; border:1px solid #cbd5e1; border-radius:10px; padding:8px 10px; box-sizing:border-box; }
+  .pil-acoes { display:flex; gap:6px; flex-wrap:wrap; align-items:center; } .pil-acoes button, .pil-acoes a, .pil-acoes label { width:auto; margin:0; } .pil-acoes .igc-pri { padding:8px 12px; font-size:13px; }
+  .pil-erro { color:#b91c1c; font-size:13px; margin:0; } .pil-nota { font-size:13px; color:#475569; line-height:1.5; margin:8px 0; } .pil-gancho { background:#fef3c7; border-radius:10px; padding:8px 10px; font-size:13.5px; margin-bottom:8px; }
+  .pil-rot h3 small { font-weight:600; color:#94a3b8; font-size:12px; } .pil-rot label { margin-bottom:8px; }
+  .pil-linha { display:flex; gap:10px; align-items:center; padding:8px 0; border-top:1px solid #f1f5f9; } .pil-linha img, .pil-post img { width:42px; height:74px; object-fit:cover; border-radius:6px; } .pil-mini { width:42px; height:74px; display:flex; align-items:center; justify-content:center; background:#f1f5f9; border-radius:6px; flex:0 0 42px; }
+  .pil-linha > div { flex:1; min-width:0; } .pil-linha small, .pil-post small { display:block; color:#64748b; font-size:12px; } .pil-linha button, .pil-linha a { width:auto; margin:0; }
+  .pil-chk > div { display:flex; gap:8px; align-items:center; padding:7px 0; border-bottom:1px solid #f1f5f9; font-size:14px; } .pil-chk > div span:nth-child(2) { flex:1; } .pil-chk button { width:auto; margin:0; } .pil-chk .nao { color:#92400e; }
+  .pil-hs { display:flex; flex-direction:column; gap:6px; font-size:12.5px; color:#334155; } .pil-hs > div { display:flex; flex-wrap:wrap; gap:6px; } .pil-h { display:inline-flex; align-items:center; border:1px solid #cbd5e1; border-radius:10px; overflow:hidden; } .pil-h input { border:none !important; padding:7px 8px !important; width:auto !important; } .pil-h button { border:none; background:#f1f5f9; padding:0 9px; align-self:stretch; cursor:pointer; width:auto; margin:0; } .pil-hs > button { align-self:flex-start; width:auto; margin:0; } .pil-hs small { color:#64748b; font-weight:500; }
+  .pil-form { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; margin-top:12px; } .pil-form label { font-size:12.5px; font-weight:700; color:#334155; display:flex; flex-direction:column; gap:4px; } .pil-form .pil-larga { grid-column:1/-1; }
+  .pil-form input, .pil-form select, .pil-form textarea { font:inherit; font-size:14px; border:1px solid #cbd5e1; border-radius:10px; padding:8px 10px; width:100%; box-sizing:border-box; }
+  .pil-bib { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; } .pil-bib > div { display:flex; flex-direction:column; gap:4px; } .pil-bib video { width:100%; aspect-ratio:9/16; object-fit:cover; border-radius:10px; background:#0b1329; } .pil-bib small { font-size:11.5px; color:#64748b; } .pil-bib button { width:auto; margin:0; }
+  .pil-tab { display:flex; flex-direction:column; } .pil-tr { display:grid; grid-template-columns:2.2fr 1fr 1fr .8fr; gap:10px; align-items:center; padding:9px 0; border-top:1px solid #f1f5f9; font-size:13px; } .pil-th { font-weight:800; color:#64748b; font-size:12px; border-top:none; } .pil-post { display:flex; gap:10px; align-items:center; min-width:0; } .pil-post > span:last-child { min-width:0; } .pil-esp { color:#94a3b8; } .pil-tr em { font-style:normal; font-weight:700; font-size:12px; }
+  @media (max-width:640px) { .pil-grid { grid-template-columns:1fr; } .pil-item { flex-direction:column; } .pil-vid { width:100%; flex:none; max-width:260px; margin:0 auto; } .pil-tr { grid-template-columns:1fr 1fr; } .pil-tr .pil-post { grid-column:1/-1; } .pil-th { display:none; } }
   .igc-card { background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:16px; margin-bottom:12px; } .igc-card h3 { margin:0 0 10px; font-size:16px; display:flex; justify-content:space-between; align-items:center; gap:8px; } .igc-card h3 a, .igc-card h3 button { font-size:13px; width:auto; margin:0; }
   .igc-dupla { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:12px; } .igc-dupla > div { min-width:0; } @media (max-width:820px) { .igc-dupla { grid-template-columns:1fr; } }
   .igc-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; }
@@ -2286,7 +2305,7 @@
       <div class="link-esqueci"><a href="#" onclick="mostrarEsqueciSenha(); return false;">Esqueci minha senha</a></div>
       <div class="link-esqueci"><a href="#" onclick="mostrarCadastroCandidato(); return false;">Sou candidato — cadastrar meu currículo</a></div>
       <button type="button" class="lg-app" id="btn-app-login" onclick="appInstalar()"><span>📲</span><div><b>Baixar o app Impulsionar</b><small>Instale no celular: ícone na tela inicial, abre em tela cheia</small></div></button>
-      <div class="lg-versao">Impulsionar V4 · atualização 27/11 (3)</div>
+      <div class="lg-versao">Impulsionar V4 · atualização 05/12</div>
     </form>
     <form id="form-esqueci-senha" class="oculto">
       <p style="font-size:13px; color:var(--cinza-500); margin:-8px 0 16px;">Informe o e-mail cadastrado. Vamos enviar um link para redefinir sua senha.</p>
@@ -2594,7 +2613,7 @@ function sair(silencioso) {
 const MENU_POR_PERFIL = {
   admin: [
     ['dashboard', 'Dashboard'], ['agenda', '📅 Minha Agenda'], ['minhasTarefas', '✅ Minhas Tarefas'], ['meuPerfilImpulsionar', 'Meu Perfil'], ['agenteRelatorios', '🤖 Agente de Relatórios'],
-    { group: '📸 Instagram', items: [['igVisao', '🏠 Visão geral'], ['igCriar', '✨ Criar post com IA'], ['roboInstagram', '🤖 Robô & agenda'], ['igVirais', '🔥 Virais do nicho'], ['igComentarios', '💬 Comentários'], ['igEstrategia', '📈 Estratégia'], ['igConexao', '⚙️ Conexão']] },
+    { group: '📸 Instagram', items: [['igVisao', '🏠 Visão geral'], ['igPiloto', '🚀 Piloto automático'], ['igCriar', '✨ Criar post com IA'], ['roboInstagram', '🤖 Robô & agenda'], ['igVirais', '🔥 Virais do nicho'], ['igComentarios', '💬 Comentários'], ['igEstrategia', '📈 Estratégia'], ['igConexao', '⚙️ Conexão']] },
     { group: 'Empresas & Consultoria', items: [
         ['consulting', 'Consultoria'], ['companies', 'Empresas']
     ]},
@@ -2984,7 +3003,7 @@ function irPara(aba, semHistorico) {
     contracts: renderContracts, planosEmpresa: renderPlanosEmpresa, portalMensagens: renderPortalMensagens,
     meuPerfilImpulsionar: renderMeuPerfilImpulsionar, automacao: renderAutomacao, assistenteIA: renderAssistenteIA,
     pipelineDesenvolvimento: renderPipelineDesenvolvimento, metasConsolidado: renderMetasConsolidado,
-    roboInstagram: () => renderIg('robo'), igVisao: () => renderIg('visao'), igCriar: () => renderIg('criar'), igVirais: () => renderIg('virais'), igComentarios: () => renderIg('comentarios'), igEstrategia: () => renderIg('estrategia'), igConexao: () => renderIg('conexao'), chavesIntegracoes: renderChavesIntegracoes, mentoriaNegocio: () => { MTN.modo = 'do-chao'; return renderMentoriaNegocio(); }, mentoriaProgramas: () => { MTN.modo = 'comunicacao-impacto'; MTN.abaP = 'programa'; return renderMentoriaNegocio(); }, agenda: renderAgenda, minhasTarefas: renderMinhasTarefas,
+    roboInstagram: () => renderIg('robo'), igVisao: () => renderIg('visao'), igPiloto: () => renderIg('piloto'), igCriar: () => renderIg('criar'), igVirais: () => renderIg('virais'), igComentarios: () => renderIg('comentarios'), igEstrategia: () => renderIg('estrategia'), igConexao: () => renderIg('conexao'), chavesIntegracoes: renderChavesIntegracoes, mentoriaNegocio: () => { MTN.modo = 'do-chao'; return renderMentoriaNegocio(); }, mentoriaProgramas: () => { MTN.modo = 'comunicacao-impacto'; MTN.abaP = 'programa'; return renderMentoriaNegocio(); }, agenda: renderAgenda, minhasTarefas: renderMinhasTarefas,
     dpoPrecos: renderDpoPrecos, dpoAgenda: renderDpoAgenda, dpoHome: renderDpoHome, dpoConsultores: renderDpoConsultores, chamados: renderChamados, dpoAcompanhamentos: renderDpoAcompanhamentosMaster, materialDpo: renderMaterialDpoMaster, ministrarTreinamento: renderMinistrarTreinamento, traineePrograma: renderTrainee, agenteRelatorios: renderAgenteRelatorios, estudioVideo: () => renderEstudioVideo('projetos'), estudioAcessos: () => renderEstudioVideo('acessos'), estudioAgente: () => renderEstudioVideo('agente'), estudioAgenda: () => renderEstudioVideo('agenda'),
     discTeste: renderDiscTeste, discTesteMaster: renderDiscTesteMaster, acessosCandidatos: renderAcessosCandidatos, creditosVagas: renderCreditosVagas
   };
@@ -30271,7 +30290,7 @@ const MTF_ST = { aberta: ['Aberta', '#64748b'], andamento: ['Em andamento', '#25
    criar post com IA (roteiro → vídeo pronto), robô/agenda, virais do nicho, comentários e estratégia
    ========================================================== */
 const IGC = { aba: 'visao', conta: null, ins: null, insT: 0, job: null, criar: { modo: 'roteiro' } };
-const IGC_ABAS = [['visao', '🏠 Visão geral', 'igVisao'], ['criar', '✨ Criar post', 'igCriar'], ['robo', '🤖 Robô & agenda', 'roboInstagram'], ['virais', '🔥 Virais do nicho', 'igVirais'], ['comentarios', '💬 Comentários', 'igComentarios'], ['estrategia', '📈 Estratégia', 'igEstrategia'], ['conexao', '⚙️ Conexão', 'igConexao']];
+const IGC_ABAS = [['visao', '🏠 Visão geral', 'igVisao'], ['piloto', '🚀 Piloto automático', 'igPiloto'], ['criar', '✨ Criar post', 'igCriar'], ['robo', '🤖 Robô & agenda', 'roboInstagram'], ['virais', '🔥 Virais do nicho', 'igVirais'], ['comentarios', '💬 Comentários', 'igComentarios'], ['estrategia', '📈 Estratégia', 'igEstrategia'], ['conexao', '⚙️ Conexão', 'igConexao']];
 const igcNum = v => v === null || v === undefined || v === '' ? '—' : Number(v) >= 10000 ? (Number(v) / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : Number(v).toLocaleString('pt-BR');
 function igcIr(aba) { const a = IGC_ABAS.find(x => x[0] === aba); if (a && !document.body.classList.contains('modo-estudio')) irPara(a[2]); else renderIg(aba); }
 async function renderIg(aba) {
@@ -30287,6 +30306,7 @@ async function renderIg(aba) {
   try {
     if (IGC.aba === 'visao') await igcVisao(el);
     else if (IGC.aba === 'criar') await igcCriar(el);
+    else if (IGC.aba === 'piloto') await igcPiloto(el);
     else if (IGC.aba === 'robo') await renderRoboInstagram(el);
     else if (IGC.aba === 'virais') await igcVirais(el);
     else if (IGC.aba === 'comentarios') await igInteracao(el);
@@ -30305,6 +30325,133 @@ function igcTopo() {
       ${p.biography ? `<div class="igc-bio">${escapeHtml(p.biography)}</div>` : p.name ? `<div class="igc-bio">${escapeHtml(p.name)}</div>` : ''}</div>
     <div class="igc-head-bts"><button class="igc-pri" onclick="igcIr('criar')">✨ Criar post</button>${u ? `<a class="btn-secundario" style="padding:9px 14px;border-radius:10px;" href="https://instagram.com/${encodeURIComponent(u)}" target="_blank" rel="noopener">Ver perfil ↗</a>` : ''}</div></div>`;
 }
+// ---------- 🚀 Piloto automático: cria, agenda, acompanha e reforça todo dia ----------
+const PIL = { d: null, t: null, aba: 'hoje' };
+async function igcPiloto(el) {
+  el = el || document.getElementById('igc-corpo'); if (!el) return;
+  PIL.d = await api('/api/admin/estudio/piloto');
+  pilDesenhar(el);
+}
+function pilAgendarRecarga() { clearTimeout(PIL.t); const d = PIL.d || {}; if (d.gerando || (d.itens || []).some(i => i.status === 'gerando')) PIL.t = setTimeout(async () => { if (!document.getElementById('pil')) return; try { PIL.d = await api('/api/admin/estudio/piloto'); pilDesenhar(); } catch (e) {} }, 6000); }
+function pilQuando(iso) { if (!iso) return ''; return new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
+const PIL_ROT = { acima: ['🔥 acima da média', '#16a34a'], media: ['➖ na média', '#64748b'], abaixo: ['📉 abaixo da média', '#dc2626'] };
+function pilDesenhar(el) {
+  el = el || document.getElementById('igc-corpo'); const d = PIL.d, c = d.cfg;
+  const itens = d.itens || [], aprovar = itens.filter(i => ['aprovar', 'gerando', 'erro'].includes(i.status) && i.tipo === 'frase' || (i.tipo === 'roteiro' && ['aprovar', 'gerando'].includes(i.status)));
+  const gravar = itens.filter(i => i.tipo === 'roteiro' && i.status === 'gravar'), agendados = itens.filter(i => i.status === 'agendado');
+  const chk = [[d.instagram, 'Instagram conectado', 'igcIr(\'conexao\')', 'Conectar'], [d.ia, 'IA conectada (escreve frases, legendas e roteiros)', '', ''], [(c.biblioteca || []).length || d.banco, (c.biblioteca || []).length ? `Filmagens: ${(c.biblioteca || []).length} vídeo(s) seus${d.banco ? ' + banco de vídeos reais' : ''}` : d.banco ? 'Filmagens: banco de vídeos reais (Pexels/Pixabay)' : 'Filmagens: envie vídeos seus abaixo ou conecte o banco de vídeos', '', ''],
+    [d.robo.ativo, d.robo.ativo ? 'Robô ligado (é ele que publica nos horários do piloto)' : 'Robô pausado: nada é publicado até ligar', 'igcIr(\'robo\')', 'Ajustar'], [d.comentarios, d.comentarios ? 'Respostas aos comentários ligadas (conversa na 1ª hora empurra o alcance)' : 'Respostas aos comentários desligadas: ligue para o agente conversar na 1ª hora (empurra o alcance)', 'pilLigarComentarios()', 'Ligar']];
+  const sel = (id, v, ops) => `<select id="${id}">${ops.map(([k, r]) => `<option value="${k}" ${String(v) === String(k) ? 'selected' : ''}>${r}</option>`).join('')}</select>`;
+  el.innerHTML = `<div id="pil">
+    <div class="igc-card pil-topo ${c.ativo ? 'on' : ''}">
+      <div><h2>🚀 Piloto automático ${c.ativo ? '<span class="pil-tag on">● ligado</span>' : '<span class="pil-tag">desligado</span>'}</h2>
+        <p>Todo dia às <b>${escapeHtml(c.horaCriar)}</b> o agente pesquisa as mensagens em alta, adapta e cria <b>${(c.horarios || []).length || c.frasesDia} vídeo(s)</b> de frase sobre filmagem real${c.roteirosDia ? ` e ${c.roteirosDia} roteiro(s) do que está viralizando` : ''}, ${c.aprovacao === 'auto' ? `<b>posta sozinho</b> às ${escapeHtml((c.horarios || []).join(', '))}` : '<b>espera a sua aprovação</b>'} e acompanha cada post: 2 h e 24 h depois compara com a sua média e reforça quando o alcance vem baixo.</p></div>
+      <div class="pil-bts">${c.ativo ? '<button class="btn-secundario" onclick="pilLigar(false)">⏸️ Desligar</button>' : '<button class="igc-pri" onclick="pilLigar(true)">▶️ Ligar o piloto</button>'}
+        <button class="btn-secundario" ${d.gerando ? 'disabled' : ''} onclick="pilGerar(this)">${d.gerando ? '⏳ Criando…' : '⚡ Criar o de hoje agora'}</button></div>
+    </div>
+    <div class="igc-abas pil-abas">${[['hoje', `📥 Para aprovar (${aprovar.length})`], ['gravar', `🎬 Roteiros (${gravar.length})`], ['acomp', '📈 Acompanhamento'], ['config', '⚙️ Configurar'], ['bib', `🎞️ Minhas filmagens (${(c.biblioteca || []).length})`]].map(([k, r]) => `<button class="${PIL.aba === k ? 'on' : ''}" onclick="PIL.aba='${k}';pilDesenhar()">${r}</button>`).join('')}</div>
+    ${PIL.aba === 'hoje' ? `
+      ${aprovar.length ? `<div class="pil-grid">${aprovar.map(pilCartao).join('')}</div>` : `<div class="igc-card msg-vazio" style="text-align:center;">Nada esperando aprovação. ${c.ativo ? `O próximo lote sai às ${escapeHtml(c.horaCriar)}.` : 'Ligue o piloto ou clique em <b>⚡ Criar o de hoje agora</b>.'}</div>`}
+      ${agendados.length ? `<div class="igc-card"><h3>⏰ Aprovados (na fila do robô)</h3>${agendados.slice(0, 10).map(i => `<div class="pil-linha">${i.capa ? `<img src="${escapeHtml(i.capa)}" alt="">` : '<span class="pil-mini">🎬</span>'}<div><b>${escapeHtml((i.dados.frase || i.dados.titulo || '').slice(0, 90))}</b><small>${i.robo ? (i.robo.status === 'publicado' ? '✅ publicado' : i.robo.status === 'erro' ? '⚠️ ' + escapeHtml(i.robo.erro || 'erro') : '⏰ ' + pilQuando(i.robo.quando)) : ''}</small></div>${i.robo && i.robo.permalink ? `<a class="btn-secundario btn-sm" href="${escapeHtml(i.robo.permalink)}" target="_blank" rel="noopener">Ver ↗</a>` : `<button class="btn-secundario btn-sm" onclick="pilDescartar(${i.id})">Tirar da fila</button>`}</div>`).join('')}</div>` : ''}` : ''}
+    ${PIL.aba === 'gravar' ? (gravar.length ? gravar.map(pilRoteiro).join('') : '<div class="igc-card msg-vazio" style="text-align:center;">Nenhum roteiro esperando. Os novos chegam junto com o lote do dia.</div>') : ''}
+    ${PIL.aba === 'acomp' ? pilAcomp() : ''}
+    ${PIL.aba === 'config' ? `<div class="igc-card pil-cfg">
+      <div class="pil-chk">${chk.map(([ok, txt, fn, bt]) => `<div class="${ok ? 'ok' : 'nao'}"><span>${ok ? '✅' : '⚠️'}</span><span>${escapeHtml(txt)}</span>${!ok && fn ? `<button class="btn-secundario btn-sm" onclick="${fn}">${bt}</button>` : ok && fn && bt === 'Ajustar' ? `<button class="btn-secundario btn-sm" onclick="${fn}">${bt}</button>` : ''}</div>`).join('')}</div>
+      <div class="pil-form">
+        <label>Criar todo dia às<input type="time" id="pil-hora" value="${escapeHtml(c.horaCriar)}"></label>
+        <div class="pil-larga pil-hs"><b>Horários de postagem · 1 vídeo por horário (${(c.horarios || []).length} por dia)</b><div id="pil-hs">${(c.horarios || []).map(h => `<span class="pil-h"><input type="time" value="${escapeHtml(h)}"><button type="button" title="Tirar" onclick="this.parentNode.remove()">✕</button></span>`).join('')}</div><button type="button" class="btn-secundario btn-sm" onclick="pilMaisHorario()">➕ Horário</button>${(d.robo.horarios || []).length ? `<small>Melhores horários pelos seus posts: ${escapeHtml(d.robo.horarios.join(', '))}</small>` : ''}</div>
+        <label>Roteiros por dia${sel('pil-nr', c.roteirosDia, [[0, 'nenhum'], [1, '1'], [2, '2']])}</label>
+        <label>Roteiros viram${sel('pil-rm', c.roteiroModo, [['gravar', '🎥 roteiro para eu gravar'], ['video', '🤖 vídeo narrado pela IA']])}</label>
+        <label>Publicação${sel('pil-ap', c.aprovacao, [['aprovar', '✋ espera a minha aprovação'], ['auto', '🤖 agenda sozinho']])}</label>
+        <label>Reforço com story${sel('pil-rf', c.reforco, [['baixo', 'quando o alcance vier baixo'], ['sempre', 'sempre, 2 h depois'], ['nunca', 'nunca']])}</label>
+        <label>Filmagens${sel('pil-fv', c.fonteVisual, [['auto', 'as minhas primeiro, depois o banco'], ['banco', 'só o banco de vídeos reais']])}</label>
+        <label>Música de fundo${sel('pil-mu', c.musica ? 1 : 0, [[1, 'sim (livre de direitos)'], [0, 'não (coloco no app)']])}</label>
+        <label class="pil-larga">Nicho e público<textarea id="pil-nicho" rows="2" placeholder="Ex.: liderança e operação logística para supervisores e gestores">${escapeHtml(c.nicho || '')}</textarea></label>
+        <label class="pil-larga">Filmagens que combinam com você (opcional)<input id="pil-vis" value="${escapeHtml(c.visuais || '')}" placeholder="Ex.: estrada no pôr do sol, caminhão na estrada, armazém, chuva na janela"></label>
+        <label class="pil-larga">Suas frases (uma por linha · usadas quando a IA falhar e misturadas com as dela)<textarea id="pil-frases" rows="4" placeholder="Se você quiser todo mundo feliz, não seja líder. Venda sorvete!">${escapeHtml((c.frasesProprias || []).join('\n'))}</textarea></label>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"><button class="igc-pri" onclick="pilSalvar(this)">💾 Salvar</button></div>
+      <p class="pil-nota">💡 <b>Música em alta:</b> o Instagram não deixa o robô usar as músicas do app. Se quiser usar um áudio em alta, deixe "espera a minha aprovação", baixe o vídeo pronto (⬇️) e poste pelo celular escolhendo a música.</p>
+    </div>` : ''}
+    ${PIL.aba === 'bib' ? `<div class="igc-card"><h3>🎞️ Minhas filmagens <label class="igc-pri" style="padding:8px 12px;font-size:13px;">➕ Enviar vídeos<input type="file" accept="video/*" multiple hidden onchange="pilEnviarBib(this.files)"></label></h3>
+      <p class="pil-nota">Grave 10 a 20 s de cenas reais suas: estrada, pátio, armazém, caminhão saindo, pôr do sol, café antes do turno. Celular em pé, sem falar. O piloto usa primeiro as suas (vídeo original ganha mais alcance) e reveza para não repetir.</p>
+      <div id="pil-bib-st" class="pil-nota"></div>
+      <div class="pil-bib">${(c.biblioteca || []).map(b => `<div><video src="${escapeHtml(b.url)}#t=1" muted playsinline preload="metadata"></video><small>${escapeHtml(b.nome || '')} · usado ${b.usos || 0}×</small><button class="btn-secundario btn-sm" onclick="pilTirarBib('${escapeHtml(b.url)}')">Remover</button></div>`).join('') || '<div class="msg-vazio" style="grid-column:1/-1;">Nenhum vídeo seu ainda.</div>'}</div></div>` : ''}
+  </div>`;
+  pilAgendarRecarga();
+}
+function pilCartao(i) {
+  const d = i.dados || {};
+  if (i.status === 'gerando') return `<div class="igc-card pil-item"><div class="pil-vid pil-gerando"><span>⏳</span><small>${i.tipo === 'roteiro' ? 'A IA está narrando e montando…' : 'Montando o vídeo…'}</small></div><div class="pil-txt"><b>${escapeHtml(d.frase || d.titulo || '')}</b></div></div>`;
+  if (i.status === 'erro') return `<div class="igc-card pil-item"><div class="pil-vid pil-gerando"><span>⚠️</span></div><div class="pil-txt"><b>${escapeHtml(d.frase || '')}</b><p class="pil-erro">${escapeHtml(i.erro || 'Erro')}</p><div class="pil-acoes"><button class="btn-secundario btn-sm" onclick="pilRefazer(${i.id})">🔄 Tentar de novo</button><button class="btn-secundario btn-sm" onclick="pilDescartar(${i.id})">🗑️ Descartar</button></div></div></div>`;
+  return `<div class="igc-card pil-item" id="pil-i${i.id}">
+    <div class="pil-vid"><video src="${escapeHtml(i.video_url)}" ${i.capa ? `poster="${escapeHtml(i.capa)}"` : ''} controls playsinline preload="none"></video></div>
+    <div class="pil-txt">${d.frase ? `<b class="pil-frase">“${escapeHtml(d.frase)}”</b>` : `<b>${escapeHtml(d.titulo || '')}</b>`}
+      ${d.origem ? `<small class="pil-pq">🔥 Adaptado de: ${escapeHtml(d.origem)}</small>` : ''}${d.por_que ? `<small class="pil-pq">🧠 ${escapeHtml(d.por_que)}</small>` : ''}
+      <label>Legenda<textarea id="pil-leg${i.id}" rows="6">${escapeHtml(d.legenda || '')}</textarea></label>
+      <label>Hashtags<input id="pil-tag${i.id}" value="${escapeHtml(d.hashtags || '')}"></label>
+      ${(d.creditos || []).length ? `<small class="pil-pq">Vai no fim da legenda: ${escapeHtml(d.creditos.join(' · '))}</small>` : ''}
+      <div class="pil-acoes"><button class="igc-pri" onclick="pilAprovar(${i.id}, 'auto', this)">✅ Aprovar (melhor horário)</button><button class="btn-secundario btn-sm" onclick="pilAprovar(${i.id}, 'agora', this)">🚀 Postar agora</button>
+        ${i.tipo === 'frase' ? `<button class="btn-secundario btn-sm" onclick="pilRefazer(${i.id})">🔄 Outra filmagem</button>` : ''}
+        <a class="btn-secundario btn-sm" href="${escapeHtml(i.video_url)}" download="impulsionar-${i.id}.mp4">⬇️ Baixar</a><button class="btn-secundario btn-sm" onclick="pilCopiar(${i.id})">📋 Copiar legenda</button><button class="btn-secundario btn-sm" onclick="pilDescartar(${i.id})">🗑️</button></div></div></div>`;
+}
+function pilRoteiro(i) {
+  const d = i.dados || {};
+  return `<div class="igc-card pil-rot"><h3>🎬 ${escapeHtml(d.titulo || 'Roteiro')} <small>${escapeHtml(i.dia || '')}</small></h3>
+    ${d.gancho ? `<div class="pil-gancho">Texto na tela (2 primeiros segundos): <b>${escapeHtml(d.gancho)}</b></div>` : ''}
+    <label>Roteiro (o que falar)<textarea id="pil-rt${i.id}" rows="7">${escapeHtml(d.roteiro || '')}</textarea></label>
+    ${d.como_gravar ? `<div class="pil-nota">🎥 <b>Como gravar:</b> ${escapeHtml(d.como_gravar)}</div>` : ''}
+    ${d.inspiracao ? `<div class="pil-nota">🔥 <b>Baseado no que está viralizando:</b> ${escapeHtml(d.inspiracao)}${(d.fontes || []).length ? ' · ' + d.fontes.slice(0, 3).map(f => `<a href="${escapeHtml(f.url || '')}" target="_blank" rel="noopener">${escapeHtml((f.titulo || f.title || 'fonte').slice(0, 40))}</a>`).join(' · ') : ''}</div>` : ''}
+    <label>Legenda<textarea id="pil-leg${i.id}" rows="4">${escapeHtml(d.legenda || '')}</textarea></label>
+    <label>Hashtags<input id="pil-tag${i.id}" value="${escapeHtml(d.hashtags || '')}"></label>
+    ${i.erro ? `<p class="pil-erro">${escapeHtml(i.erro)}</p>` : ''}
+    <div class="pil-acoes"><label class="igc-pri" style="cursor:pointer;">📤 Já gravei: enviar vídeo<input type="file" accept="video/*" hidden onchange="pilEnviarGravado(${i.id}, this.files[0], this)"></label>
+      <button class="btn-secundario btn-sm" onclick="pilNarrar(${i.id})">🤖 Virar vídeo narrado pela IA</button><button class="btn-secundario btn-sm" onclick="pilSalvarItem(${i.id})">💾 Salvar</button><button class="btn-secundario btn-sm" onclick="pilCopiar(${i.id}, true)">📋 Copiar roteiro</button><button class="btn-secundario btn-sm" onclick="pilDescartar(${i.id})">🗑️</button></div>
+    <div class="pil-nota" id="pil-up${i.id}"></div></div>`;
+}
+function pilAcomp() {
+  const l = PIL.d.acompanhamento || [];
+  const n = v => v === undefined || v === null ? '—' : igcNum(v);
+  return `<div class="igc-card"><h3>📈 Como os posts estão indo <button class="btn-secundario btn-sm" onclick="pilAtualizarNumeros(this)">🔄 Atualizar números</button></h3>
+    <p class="pil-nota">O agente mede cada post 2 h e 24 h depois e compara com a sua média. Abaixo da média: ${PIL.d.cfg.reforco === 'nunca' ? 'só avisa você' : 'reforça com um story e avisa você'}. Acima: avisa para você responder os comentários na hora. O que bomba e o que flopa entra no conteúdo do dia seguinte.</p>
+    ${l.length ? `<div class="pil-tab"><div class="pil-tr pil-th"><span>Post</span><span>2 horas</span><span>24 horas</span><span>Reforço</span></div>${l.map(p => { const m = p.metricas || {}, cel = x => x ? `<span><b>${n(x.reach ?? x.views)}</b> alcance${x.base ? `<br><small>média ${n(x.base)}</small>` : ''}<br><em style="color:${(PIL_ROT[x.rotulo] || PIL_ROT.media)[1]}">${(PIL_ROT[x.rotulo] || PIL_ROT.media)[0]}</em></span>` : '<span class="pil-esp">aguardando…</span>';
+      return `<div class="pil-tr"><span class="pil-post">${p.capa ? `<img src="${escapeHtml(p.capa)}" alt="">` : '<span class="pil-mini">🎬</span>'}<span><b>${escapeHtml(p.titulo || 'Post')}</b><small>${pilQuando(p.publicado_em)}${p.origem === 'piloto' ? ' · 🚀 piloto' : ''}${p.permalink ? ` · <a href="${escapeHtml(p.permalink)}" target="_blank" rel="noopener">ver ↗</a>` : ''}</small></span></span>${cel(m.h2)}${cel(m.h24)}<span>${p.reforco && p.reforco.story ? '⭕ story feito' : '—'}</span></div>`; }).join('')}</div>` : '<div class="msg-vazio">Os posts publicados pelo robô aparecem aqui com os números.</div>'}</div>`;
+}
+function pilMaisHorario() { const el = document.getElementById('pil-hs'); if (!el) return; const ult = [...el.querySelectorAll('input')].map(x => x.value).sort().pop() || '07:00'; const [h, m] = ult.split(':').map(Number); const nh = String(Math.min(23, h + 2)).padStart(2, '0') + ':' + String(m).padStart(2, '0'); el.insertAdjacentHTML('beforeend', `<span class="pil-h"><input type="time" value="${nh}"><button type="button" title="Tirar" onclick="this.parentNode.remove()">✕</button></span>`); }
+async function pilRecarregar() { try { PIL.d = await api('/api/admin/estudio/piloto'); pilDesenhar(); } catch (e) { mostrarToast(e.message, true); } }
+async function pilLigar(v) { try { const r = await api('/api/admin/estudio/piloto/config', { method: 'PUT', body: JSON.stringify({ ativo: v }) }); mostrarToast(r.message); pilRecarregar(); } catch (e) { mostrarToast(e.message, true); } }
+async function pilSalvar(bt) {
+  const v = id => (document.getElementById(id) || {}).value;
+  const hs = [...document.querySelectorAll('#pil-hs input')].map(x => x.value).filter(Boolean); if (!hs.length) { mostrarToast('Cadastre pelo menos 1 horário de postagem.', true); return; }
+  const b = { horaCriar: v('pil-hora'), horarios: hs, frasesDia: hs.length, roteirosDia: Number(v('pil-nr')), roteiroModo: v('pil-rm'), aprovacao: v('pil-ap'), reforco: v('pil-rf'), fonteVisual: v('pil-fv'), musica: v('pil-mu') === '1', nicho: v('pil-nicho'), visuais: v('pil-vis'), frasesProprias: v('pil-frases') };
+  if (bt) bt.disabled = true;
+  try { const r = await api('/api/admin/estudio/piloto/config', { method: 'PUT', body: JSON.stringify(b) }); mostrarToast('💾 Configuração salva.'); PIL.d.cfg = r.cfg; pilDesenhar(); } catch (e) { mostrarToast(e.message, true); } finally { if (bt) bt.disabled = false; }
+}
+async function pilGerar(bt) { if (bt) bt.disabled = true; try { const r = await api('/api/admin/estudio/piloto/gerar', { method: 'POST', body: '{}' }); mostrarToast(r.message); PIL.aba = 'hoje'; PIL.d.gerando = true; pilDesenhar(); pilVigiarErro(); } catch (e) { mostrarToast(e.message, true); if (bt) bt.disabled = false; } }
+async function pilVigiarErro() { for (let k = 0; k < 120; k++) { await new Promise(r => setTimeout(r, 5000)); let s; try { s = await api('/api/admin/estudio/piloto/status'); } catch (e) { return; } if (!s.gerando) { if (s.erro) mostrarToast('⚠️ ' + s.erro, true); if (document.getElementById('pil')) pilRecarregar(); return; } } }
+const pilLeg = id => ({ legenda: (document.getElementById('pil-leg' + id) || {}).value, hashtags: (document.getElementById('pil-tag' + id) || {}).value });
+async function pilAprovar(id, quando, bt) { if (bt) bt.disabled = true; try { const r = await api(`/api/admin/estudio/piloto/itens/${id}/aprovar`, { method: 'POST', body: JSON.stringify(Object.assign({ quando }, pilLeg(id))) }); mostrarToast(r.message); pilRecarregar(); } catch (e) { mostrarToast(e.message, true); if (bt) bt.disabled = false; } }
+async function pilDescartar(id) { if (!confirm('Descartar este conteúdo?')) return; try { const r = await api(`/api/admin/estudio/piloto/itens/${id}/descartar`, { method: 'POST', body: '{}' }); mostrarToast(r.message); pilRecarregar(); } catch (e) { mostrarToast(e.message, true); } }
+async function pilRefazer(id) { try { const r = await api(`/api/admin/estudio/piloto/itens/${id}/refazer`, { method: 'POST', body: '{}' }); mostrarToast(r.message); pilRecarregar(); } catch (e) { mostrarToast(e.message, true); } }
+async function pilNarrar(id) { try { await pilSalvarItem(id, true); const r = await api(`/api/admin/estudio/piloto/itens/${id}/narrar`, { method: 'POST', body: '{}' }); mostrarToast(r.message); PIL.aba = 'hoje'; pilRecarregar(); } catch (e) { mostrarToast(e.message, true); } }
+async function pilSalvarItem(id, quieto) { const b = pilLeg(id), rt = document.getElementById('pil-rt' + id); if (rt) b.roteiro = rt.value; try { await api(`/api/admin/estudio/piloto/itens/${id}`, { method: 'PUT', body: JSON.stringify(b) }); if (!quieto) mostrarToast('💾 Salvo.'); } catch (e) { mostrarToast(e.message, true); } }
+function pilCopiar(id, roteiro) { const i = (PIL.d.itens || []).find(x => x.id === id) || {}, b = pilLeg(id), rt = document.getElementById('pil-rt' + id); const txt = roteiro && rt ? rt.value : [b.legenda || '', b.hashtags || ''].filter(Boolean).join('\n\n') + ((i.dados || {}).creditos || []).map(c => '\n' + c).join(''); navigator.clipboard.writeText(txt).then(() => mostrarToast('📋 Copiado.')).catch(() => mostrarToast('Não consegui copiar.', true)); }
+async function pilEnviarGravado(id, f, inp) {
+  if (!f) return; const st = document.getElementById('pil-up' + id);
+  try { await pilSalvarItem(id, true); const up = await evEnviarArquivo(f, p => { if (st) st.textContent = 'Enviando… ' + Math.round(p * 100) + '%'; }, { preparar: true }); if (st) st.textContent = 'Preparando…';
+    const r = await api(`/api/admin/estudio/piloto/itens/${id}/video`, { method: 'POST', body: JSON.stringify({ url: up.url }) }); mostrarToast(r.message); PIL.aba = 'hoje'; pilRecarregar(); }
+  catch (e) { if (st) st.textContent = ''; mostrarToast(e.message, true); } finally { if (inp) inp.value = ''; }
+}
+async function pilEnviarBib(files) {
+  const st = document.getElementById('pil-bib-st'), l = [...(files || [])]; const vids = [];
+  for (const [k, f] of l.entries()) { try { const up = await evEnviarArquivo(f, p => { if (st) st.textContent = `Enviando ${k + 1}/${l.length}… ${Math.round(p * 100)}%`; }, { preparar: true }); if (up && up.url) vids.push({ url: up.url, nome: f.name.replace(/\.[^.]+$/, '').slice(0, 60) }); } catch (e) { mostrarToast(f.name + ': ' + e.message, true); } }
+  if (st) st.textContent = '';
+  if (!vids.length) return;
+  try { const r = await api('/api/admin/estudio/piloto/biblioteca', { method: 'POST', body: JSON.stringify({ videos: vids }) }); mostrarToast(r.message); pilRecarregar(); } catch (e) { mostrarToast(e.message, true); }
+}
+async function pilTirarBib(url) { try { const r = await api('/api/admin/estudio/piloto/biblioteca?url=' + encodeURIComponent(url), { method: 'DELETE' }); mostrarToast(r.message); pilRecarregar(); } catch (e) { mostrarToast(e.message, true); } }
+async function pilLigarComentarios() { try { const at = await api('/api/admin/estudio/instagram/interacao'); await api('/api/admin/estudio/instagram/interacao', { method: 'PUT', body: JSON.stringify(Object.assign({}, at.cfg || {}, { ativo: true })) }); mostrarToast('💬 Respostas aos comentários ligadas. Ajuste o tom na aba Comentários.'); pilRecarregar(); } catch (e) { mostrarToast(e.message, true); } }
+async function pilAtualizarNumeros(bt) { if (bt) bt.disabled = true; try { await api('/api/admin/estudio/piloto/acompanhar', { method: 'POST', body: '{}' }); pilRecarregar(); } catch (e) { mostrarToast(e.message, true); if (bt) bt.disabled = false; } }
 // ---------- 🏠 Visão geral ----------
 async function igcVisao(el) {
   el.innerHTML = '<p class="plano-meta">📊 Lendo o seu perfil, os posts e as métricas…</p>';

@@ -18218,11 +18218,11 @@ function arquivoDaUrlEst(url) {
 function assTempo(s) { s = Math.max(0, s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), seg = s % 60; return `${h}:${String(m).padStart(2, '0')}:${seg.toFixed(2).padStart(5, '0')}`; }
 function assCor(hex, alfa) { const h = String(hex || '#ffffff').replace('#', ''); const c = h.length === 3 ? h.split('').map(x => x + x).join('') : h.padEnd(6, 'f'); return `&H${(alfa || '00')}${c.slice(4, 6)}${c.slice(2, 4)}${c.slice(0, 2)}`.toUpperCase(); }
 function montarAssEst(textos, W, H) {
-    const est = { legenda: { tam: 68, y: 0.66, cor: '#ffffff', borda: 5, neg: 1 }, gancho: { tam: 76, y: 0.24, cor: '#ffffff', borda: 0, caixa: '#dc4c4c', neg: 1 }, apoio: { tam: 58, y: 0.2, cor: '#ffffff', borda: 4, neg: 1 }, cta: { tam: 64, y: 0.74, cor: '#0b1329', borda: 0, caixa: '#ffd600', neg: 1 }, titulo: { tam: 120, y: 0.36, cor: '#ffffff', borda: 4, neg: 1 }, caixa: { tam: 52, y: 0.82, cor: '#ffffff', borda: 0, caixa: '#000000', neg: 0 } };
+    const est = { legenda: { tam: 68, y: 0.66, cor: '#ffffff', borda: 5, neg: 1 }, gancho: { tam: 76, y: 0.24, cor: '#ffffff', borda: 0, caixa: '#dc4c4c', neg: 1 }, apoio: { tam: 58, y: 0.2, cor: '#ffffff', borda: 4, neg: 1 }, cta: { tam: 64, y: 0.74, cor: '#0b1329', borda: 0, caixa: '#ffd600', neg: 1 }, titulo: { tam: 120, y: 0.36, cor: '#ffffff', borda: 4, neg: 1 }, caixa: { tam: 52, y: 0.82, cor: '#ffffff', borda: 0, caixa: '#000000', neg: 0 }, frase: { tam: 46, y: 0.22, cor: '#ffffff', borda: 1, neg: 0, sombra: 3, margem: 150 } };
     const k = W / 1080; const linhas = [];
     linhas.push('[Script Info]', 'ScriptType: v4.00+', `PlayResX: ${W}`, `PlayResY: ${H}`, 'WrapStyle: 0', 'ScaledBorderAndShadow: yes', '', '[V4+ Styles]',
         'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding');
-    Object.entries(est).forEach(([n, e]) => linhas.push(`Style: ${n},DejaVu Sans,${Math.round(e.tam * k)},${assCor(e.cor)},${assCor(e.cor)},${e.caixa ? assCor(e.caixa) : '&H00000000'},${e.caixa ? assCor(e.caixa) : '&H64000000'},${e.neg ? -1 : 0},0,0,0,100,100,0,0,${e.caixa ? 3 : 1},${e.caixa ? Math.round(14 * k) : Math.round(e.borda * k)},0,5,${Math.round(70 * k)},${Math.round(70 * k)},0,1`));
+    Object.entries(est).forEach(([n, e]) => linhas.push(`Style: ${n},DejaVu Sans,${Math.round(e.tam * k)},${assCor(e.cor)},${assCor(e.cor)},${e.caixa ? assCor(e.caixa) : '&H00000000'},${e.caixa ? assCor(e.caixa) : '&H64000000'},${e.neg ? -1 : 0},0,0,0,100,100,0,0,${e.caixa ? 3 : 1},${e.caixa ? Math.round(14 * k) : Math.round(e.borda * k)},${Math.round((e.sombra || 0) * k)},5,${Math.round((e.margem || 70) * k)},${Math.round((e.margem || 70) * k)},0,1`));
     linhas.push('', '[Events]', 'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text');
     const limpo = t => String(t || '').replace(/\p{Extended_Pictographic}|\uFE0F/gu, '').replace(/[{}\\]/g, '').replace(/\n/g, '\\N').trim();
     (textos || []).filter(x => est[x.estilo] && String(x.texto || '').trim() && x.dur > 0).sort((a, b) => a.ini - b.ini).forEach(x => {
@@ -19352,6 +19352,390 @@ JSON: {"titulo":"","gancho_tela":"","legenda":"","hashtags":"#a #b #c","musica":
     etapa('✅ Post pronto!', 100); job.status = 'pronto';
     avisarRobo(o.dono, '✨ Post criado pela IA está pronto', job.titulo + (job.quando && o.destino === 'fila' ? ' — na fila do robô' : ''));
 }
+// ============================================================
+// 🚀 PILOTO AUTOMÁTICO DO INSTAGRAM
+// Todo dia, no horário escolhido, o agente:
+// 1) cria vídeos "frase na tela sobre filmagem real" (os SEUS vídeos primeiro; senão o banco Pexels/Pixabay), sem narração, 8 a 12 s;
+// 2) escreve roteiros do que está viralizando no nicho (para você gravar, ou para virar vídeo narrado pela IA);
+// 3) agenda nos melhores horários do Robô — ou espera a sua aprovação;
+// 4) acompanha cada post (2 h e 24 h depois), compara com a sua média, reforça com story quando o alcance vem baixo
+//    e usa o que bombou/flopou para escrever o conteúdo do dia seguinte.
+// Tudo pela conexão OFICIAL da Meta. Não baixa nem reposta vídeo de outras pessoas (direito autoral e o Instagram rebaixa repost).
+// ============================================================
+db.run(`CREATE TABLE IF NOT EXISTS piloto_itens (id INTEGER PRIMARY KEY AUTOINCREMENT, dono INTEGER DEFAULT 0, dia TEXT, tipo TEXT, status TEXT DEFAULT 'gerando', dados TEXT,
+    video_url TEXT, capa TEXT, robo_id INTEGER, projeto_id INTEGER, erro TEXT, criado_em DATETIME DEFAULT CURRENT_TIMESTAMP)`);
+['metricas TEXT', 'reforco TEXT', 'origem TEXT'].forEach(c => db.run(`ALTER TABLE robo_posts ADD COLUMN ${c}`, () => {}));
+const CFG_PILOTO_PADRAO = { ativo: false, horaCriar: '05:30', horarios: ['07:40', '12:10', '18:40'], frasesDia: 3, roteirosDia: 1, roteiroModo: 'gravar', aprovacao: 'auto', musica: true, reforco: 'baixo', fonteVisual: 'auto',
+    nicho: '', visuais: '', frasesProprias: [], biblioteca: [], usadosBanco: [], ultimoDia: '' };
+const VISUAIS_PILOTO = ['sunset road car window', 'golden hour highway driving', 'city night traffic', 'truck highway sunset', 'warehouse forklift', 'ocean waves sunset', 'rain window night', 'sunrise clouds', 'forest sunlight', 'man walking city night'];
+const MUSICAS_PILOTO = ['calmo', 'inspirador', 'emocionante', 'lofi', 'acustico'];
+async function cfgPiloto(dono) { const r = await dbGet(`SELECT value FROM integration_settings WHERE key = ?`, [chaveIgEst('piloto_cfg', dono)]).catch(() => null); try { return Object.assign({}, CFG_PILOTO_PADRAO, JSON.parse((r && r.value) || '{}')); } catch (e) { return { ...CFG_PILOTO_PADRAO }; } }
+function salvarCfgPiloto(dono, c) { return new Promise(ok => db.run(`INSERT INTO integration_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [chaveIgEst('piloto_cfg', dono), JSON.stringify(c)], () => ok())); }
+const jsPiloto = v => { try { return JSON.parse(v || '{}') || {}; } catch (e) { return {}; } };
+const horaAgoraBr = () => horaBrRobo(Date.now()).toISOString().slice(11, 16);
+async function criadorPiloto(dono) { if (dono) return dono; const a = await dbGet(`SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1`).catch(() => null); return (a && a.id) || null; }
+
+// o que o perfil já ensinou: posts do piloto que bombaram e que floparam (entra no pedido do dia seguinte)
+async function desempenhoPiloto(dono) {
+    const l = await dbAll(`SELECT legenda, metricas, midias FROM robo_posts WHERE dono = ? AND status = 'publicado' AND metricas IS NOT NULL ORDER BY publicado_em DESC LIMIT 30`, [dono]).catch(() => []);
+    const fr = l.map(r => { const m = jsPiloto(r.metricas), u = m.h24 || m.h2 || {}; return { txt: String(m.frase || (r.legenda || '').split('\n')[0]).slice(0, 140), rot: u.rotulo, alc: u.reach ?? u.views }; }).filter(x => x.rot);
+    const top = fr.filter(x => x.rot === 'acima').slice(0, 6), flop = fr.filter(x => x.rot === 'abaixo').slice(0, 6);
+    if (!top.length && !flop.length) return '';
+    return `O QUE OS NÚMEROS DESTE PERFIL MOSTRARAM (repita o estilo do que bombou, evite o do que flopou):
+${top.map(x => `🔥 BOMBOU: "${x.txt}"${x.alc ? ' · alcance ' + x.alc : ''}`).join('\n')}
+${flop.map(x => `📉 FLOPOU: "${x.txt}"${x.alc ? ' · alcance ' + x.alc : ''}`).join('\n')}`;
+}
+async function frasesUsadasPiloto(dono) {
+    return (await dbAll(`SELECT dados FROM piloto_itens WHERE dono = ? AND tipo = 'frase' AND criado_em > ? ORDER BY id DESC LIMIT 80`, [dono, new Date(Date.now() - 120 * 86400000).toISOString()]).catch(() => []))
+        .map(r => jsPiloto(r.dados).frase).filter(Boolean);
+}
+function legendaLocalPiloto(frase) { return `${frase}\n\nSalva para lembrar amanhã cedo e manda para aquele líder que precisa ler isso hoje. 👊`; }
+const HASHTAGS_PILOTO = '#lideranca #gestaodepessoas #lider #desenvolvimentopessoal #reflexao';
+// plano do dia: frases (vídeo) + roteiros. Sem IA, usa as suas frases cadastradas.
+async function planoDiaPiloto(dono, cfg, nF, nR) {
+    const usadas = await frasesUsadasPiloto(dono), norm = s => String(s || '').toLowerCase().replace(/[^\wà-ú]/g, '');
+    const proprias = () => (cfg.frasesProprias || []).filter(f => !usadas.some(u => norm(u) === norm(f))).slice(0, nF)
+        .map(f => ({ frase: f, legenda: legendaLocalPiloto(f), hashtags: HASHTAGS_PILOTO, busca: VISUAIS_PILOTO[Math.floor(Math.random() * VISUAIS_PILOTO.length)], musica: 'calmo', por_que: 'Frase sua (cadastrada no Piloto).', propria: true }));
+    if (!iaDisponivelMt()) { const f = proprias(); if (!f.length && nF) throw new Error('A IA não está conectada. Cadastre algumas frases suas no Piloto (uma por linha) ou conecte a IA.'); return { frases: f, roteiros: [], aviso: 'Sem IA: usei as suas frases cadastradas.' }; }
+    const desemp = await desempenhoPiloto(dono);
+    const pedido = `PILOTO_DIA — conteúdo de hoje para o Instagram.
+NICHO E PÚBLICO: ${cfg.nicho || 'liderança, gestão de pessoas e operação logística (líderes, supervisores, gestores e quem quer crescer na carreira)'}
+${desemp}
+${usadas.length ? 'FRASES JÁ USADAS (não repita nem parafraseie):\n' + usadas.slice(0, 40).map(f => '- ' + f).join('\n') : ''}
+${nF ? `1) ${nF} FRASE(S) para o formato que está viralizando: filmagem REAL e calma (estrada no pôr do sol, chuva na janela, cidade à noite, caminhão na estrada, armazém) com UMA frase curta escrita na tela, sem narração, 10 a 14 segundos.
+COMO ACHAR AS FRASES: pesquise na internet (Instagram, TikTok, Pinterest, X, matérias sobre posts virais) as MENSAGENS que estão em alta AGORA — frases e reflexões que tiveram muito alcance, curtidas e compartilhamentos em posts de liderança, trabalho, carreira, disciplina e vida. Escolha as melhores e ADAPTE cada uma: reescreva com outras palavras, no tom do perfil e trazendo para a realidade da liderança e da operação (time, turno, entrega, resultado). Nunca copie o texto igual. Se a ideia for de um autor conhecido, ponha o crédito no fim da legenda ("Inspirado em: Nome").
+A frase É o post: faz a pessoa parar, se identificar e mandar para alguém. Até 22 palavras, linguagem simples, com contraste ou virada no final.
+Para cada frase: "frase"; "origem" (a mensagem em alta que serviu de base, onde estava e o link quando tiver); "legenda" (1ª linha = gancho que complementa a frase sem repetir; 2 a 4 linhas curtas aplicando a reflexão ao dia a dia do líder; termine pedindo para mandar para alguém, salvar ou comentar uma palavra); "hashtags" (3 a 5 específicas, numa string); "busca" e "busca2" (em inglês: filmagem vertical real e cinematográfica que combina com o clima da frase${cfg.visuais ? '; prefira: ' + cfg.visuais : ''}); "musica" (um de: ${MUSICAS_PILOTO.join(', ')}); "por_que" (1 frase: por que tende a viralizar).` : ''}
+${nR ? `${nF ? '2' : '1'}) ${nR} ROTEIRO(S) de Reels com o que está viralizando AGORA no nicho (pesquise rápido os temas, ganchos e formatos em alta nesta semana). Para cada: "titulo"; "gancho" (texto da tela nos 2 primeiros segundos, até 8 palavras); "roteiro" (fala de 25 a 45 s: 1ª frase = gancho, frases curtas, 1 ideia, exemplo real da operação, final com pergunta ou loop); "como_gravar" (onde gravar, enquadramento, cortes: 2 a 3 dicas práticas); "legenda"; "hashtags"; "inspiracao" (o que está viralizando e serviu de base, com link quando tiver); "por_que".` : ''}
+Responda APENAS com JSON: {"frases":[{"frase":"","origem":"","legenda":"","hashtags":"","busca":"","busca2":"","musica":"","por_que":""}],"roteiros":[{"titulo":"","gancho":"","roteiro":"","como_gravar":"","legenda":"","hashtags":"","inspiracao":"","por_que":""}]}`;
+    try {
+        await consumirEst('ia', 1);
+        const r = await iaEstudio(pedido, { json: true, max: Math.min(16000, 3000 + nF * 900 + nR * 1500), web: nF + nR > 0, maxBuscas: Math.min(10, 3 + Math.ceil(nF / 2) + nR) });
+        const tx = (v, n) => String(Array.isArray(v) ? v.join(' ') : v || '').trim().slice(0, n);
+        const frases = (Array.isArray(r.frases) ? r.frases : []).filter(f => f && tx(f.frase, 300).length > 8).slice(0, nF).map(f => ({ frase: tx(f.frase, 220), legenda: tx(f.legenda, 2000) || legendaLocalPiloto(tx(f.frase, 220)), hashtags: tx(f.hashtags, 300) || HASHTAGS_PILOTO, busca: tx(f.busca, 80), busca2: tx(f.busca2, 80), musica: MUSICAS_PILOTO.includes(f.musica) ? f.musica : 'calmo', por_que: tx(f.por_que, 300), origem: tx(f.origem, 400), fontes: (r.__fontes || []).slice(0, 4) }));
+        const roteiros = (Array.isArray(r.roteiros) ? r.roteiros : []).filter(x => x && tx(x.roteiro, 4000).length > 30).slice(0, nR).map(x => ({ titulo: tx(x.titulo, 90), gancho: tx(x.gancho, 90), roteiro: tx(x.roteiro, 3000), como_gravar: tx(x.como_gravar, 800), legenda: tx(x.legenda, 2000), hashtags: tx(x.hashtags, 300), inspiracao: tx(x.inspiracao, 600), por_que: tx(x.por_que, 300), fontes: (r.__fontes || []).slice(0, 6) }));
+        if (frases.length < nF) frases.push(...proprias().slice(0, nF - frases.length));
+        return { frases, roteiros };
+    } catch (e) {
+        const f = proprias(); if (!f.length) throw new Error('A IA não respondeu (' + e.message.slice(0, 120) + '). Cadastre frases suas no Piloto para ele não parar quando a IA falhar.');
+        return { frases: f, roteiros: [], aviso: 'A IA falhou hoje: usei as suas frases cadastradas.' };
+    }
+}
+// filmagem: os SEUS vídeos primeiro (o menos usado); senão, o banco de vídeos reais
+async function filmagemPiloto(dono, cfg, item, dur) {
+    const bib = (cfg.biblioteca || []).filter(b => arquivoDaUrlEst(b.url));
+    if (bib.length && cfg.fonteVisual !== 'banco') {
+        bib.sort((a, b) => (a.usos || 0) - (b.usos || 0) || String(a.ult || '').localeCompare(String(b.ult || '')));
+        const b = bib[0]; b.usos = (b.usos || 0) + 1; b.ult = new Date().toISOString();
+        return { url: b.url, duracao: await duracaoFfmpeg(arquivoDaUrlEst(b.url)), credito: '', nome: b.nome || 'Seu vídeo', propria: true };
+    }
+    const bc = await cfgBrollEst();
+    if (bc.pexels || bc.pixabay) {
+        const usados = new Set(cfg.usadosBanco || []), buscas = [item.busca, item.busca2, ...VISUAIS_PILOTO.slice().sort(() => Math.random() - 0.5).slice(0, 3)].filter(Boolean);
+        for (const q of buscas) {
+            const achou = await buscarVideoRealEst(bc, q, { vertical: true, dur, usados }).catch(() => null);
+            if (!achou) continue;
+            cfg.usadosBanco = [...(cfg.usadosBanco || []), achou.id].slice(-120);
+            const url = await baixarMidiaRealEst(achou.url, 'mp4');
+            return { url, duracao: achou.duracao || await duracaoFfmpeg(arquivoDaUrlEst(url)), credito: achou.credito || '', nome: q };
+        }
+    }
+    if (bib.length) return filmagemPiloto(dono, Object.assign(cfg, { fonteVisual: 'auto' }), item, dur);
+    throw Object.assign(new Error('Sem filmagem: envie vídeos seus na Biblioteca do Piloto ou conecte o banco de vídeos reais (Pexels/Pixabay).'), { definitivo: true });
+}
+// monta o vídeo: filmagem real 9:16 + frase pequena e branca no alto (como os virais de referência) + música opcional
+async function criarVideoFrasePiloto(dono, cfg, item) {
+    // mínimo de 10 s: dá tempo de ler a frase 2 vezes (retenção e replay contam para o algoritmo)
+    const palavras = String(item.frase || '').split(/\s+/).length;
+    const dur = Math.max(10, Math.min(15, Number(item.dur) || Math.round(9 + palavras * 0.18)));
+    const src = await filmagemPiloto(dono, cfg, item, dur);
+    const sd = Number(src.duracao) || dur, r3 = v => Math.round(v * 1000) / 1000;
+    const clips = [];
+    if (sd >= dur + 0.6) { const ini = Math.round(Math.random() * Math.min(sd - dur - 0.3, 6) * 10) / 10; clips.push({ id: 'k0', midia: 'v', ini, fim: r3(ini + dur), vel: 1, vol: 0 }); }
+    else if (sd / 0.75 >= dur) { const vel = r3(sd / dur); clips.push({ id: 'k0', midia: 'v', ini: 0, fim: r3(dur * vel), vel, vol: 0 }); }
+    else { // filmagem curta: câmera um pouco mais lenta e repete até completar
+        const vel = 0.8, bloco = sd / vel; let t = 0, k = 0;
+        while (t < dur - 0.05 && k < 12) { const d = Math.min(bloco, dur - t); clips.push({ id: 'k' + k, midia: 'v', ini: 0, fim: r3(d * vel), vel, vol: 0 }); t += d; k++; }
+    }
+    const dados = { midias: [{ id: 'v', tipo: 'video', url: src.url, nome: '🎬 ' + src.nome, duracao: sd, credito: src.credito, cenaReal: true }],
+        clips,
+        textos: [{ id: 't-frase', texto: item.frase, ini: 0, dur, estilo: 'frase', x: 0.5, y: 0.22 }], audios: [], sobreposicoes: [], filtro: 'nenhum', transicao: 'corte',
+        ajustes: { brilho: 94, contraste: 103, saturacao: 104, temperatura: 0 }, extras: {}, corAuto: false, criadoPeloPiloto: true };
+    let credito = []; // Pexels/Pixabay não exigem crédito; a música CC exige (vai no fim da legenda)
+    if (cfg.musica !== false) {
+        const m = await musicaAutomaticaEst(item.musica || 'calmo').catch(() => null);
+        if (m) { dados.midias.push({ id: 'mus', url: m.url, nome: m.titulo, tipo: 'audio', duracao: dur }); dados.audios.push({ id: 'a-mus', midia: 'mus', ini: 0, corte: 0, dur, vol: 0.55, musica: true }); credito.push(m.credito); }
+    }
+    await consumirEst('projetos', 1);
+    const criador = await criadorPiloto(dono);
+    const projetoId = await new Promise((ok, ko) => db.run(`INSERT INTO estudio_projetos (titulo, formato, tipo, dados, legenda, hashtags, created_by, status) VALUES (?, '9:16', 'reels', ?, ?, ?, ?, 'rascunho')`,
+        ['Piloto · ' + String(item.frase).slice(0, 60), JSON.stringify(dados), item.legenda || '', item.hashtags || '', criador], function (e) { e ? ko(e) : ok(this.lastID); }));
+    const p = await dbGet(`SELECT * FROM estudio_projetos WHERE id = ?`, [projetoId]);
+    const fim = await renderRapidoEst(p, false).pronto;
+    if (fim.status !== 'pronto') throw new Error('Não consegui montar o vídeo: ' + (fim.erro || 'erro'));
+    let capa = '';
+    try { const nc = 'capa-' + Date.now() + '-' + projetoId + '.jpg'; await rodarFfmpegJa(['-y', '-hide_banner', '-loglevel', 'error', '-ss', '1', '-i', arquivoDaUrlEst(fim.url), '-frames:v', '1', '-vf', 'scale=540:-2', '-q:v', '3', path.join(PASTA_UPLOADS, nc)], 30000); capa = '/uploads/' + nc; } catch (e) {}
+    db.run(`UPDATE estudio_projetos SET video_url = ?, video_mime = 'video/mp4', status = 'pronto', capa_url = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [fim.url, capa || null, projetoId]);
+    return { videoUrl: fim.url, capa, projetoId, creditos: credito, filmagem: src.nome, propria: !!src.propria, dur };
+}
+// próximo horário livre do PILOTO: usa os horários cadastrados no piloto (quantos quiser por dia), 1 post por horário
+async function proximoHorarioPiloto(dono) {
+    const cfg = await cfgPiloto(dono), hs = (Array.isArray(cfg.horarios) && cfg.horarios.length ? cfg.horarios : (await melhoresHorariosRobo(dono)).horarios).slice().sort();
+    const ocupados = (await dbAll(`SELECT quando FROM robo_posts WHERE dono = ? AND tipo != 'story' AND status IN ('agendado', 'publicando', 'publicado') AND quando > ?`, [dono, new Date(Date.now() - 86400000).toISOString()]).catch(() => [])).map(r => new Date(r.quando).getTime());
+    for (let d = 0; d < 90; d++) {
+        const dia = diaBrRobo(Date.now() + d * 86400000);
+        for (const h of hs) {
+            const [hh, mm] = h.split(':').map(Number); const t0 = Date.parse(`${dia}T${String(hh).padStart(2, '0')}:${String(mm || 0).padStart(2, '0')}:00-03:00`);
+            if (t0 < Date.now() + 10 * 60000) continue;
+            if (ocupados.some(o => Math.abs(o - t0) < 20 * 60000)) continue;
+            return new Date(t0 + Math.round((Math.random() * 6 - 3) * 60000)).toISOString(); // ±3 min: não posta sempre no minuto exato
+        }
+    }
+    return new Date(Date.now() + 86400000).toISOString();
+}
+// horários de HOJE que ainda estão livres (o lote do dia não empurra post para os dias seguintes)
+async function vagasHojePiloto(dono, cfg) {
+    const hs = Array.isArray(cfg.horarios) && cfg.horarios.length ? cfg.horarios : []; if (!hs.length) return null;
+    const dia = diaBrRobo(Date.now());
+    const ocupados = (await dbAll(`SELECT quando FROM robo_posts WHERE dono = ? AND tipo != 'story' AND status IN ('agendado', 'publicando', 'publicado') AND quando > ?`, [dono, new Date(Date.now() - 86400000).toISOString()]).catch(() => [])).map(r => new Date(r.quando).getTime());
+    return hs.filter(h => { const t = Date.parse(`${dia}T${h}:00-03:00`); return t >= Date.now() + 15 * 60000 && !ocupados.some(o => Math.abs(o - t) < 20 * 60000); }).length;
+}
+const atualizarItemPiloto = (id, sets) => new Promise(ok => { const k = Object.keys(sets); db.run(`UPDATE piloto_itens SET ${k.map(x => x + ' = ?').join(', ')} WHERE id = ?`, [...k.map(x => sets[x]), id], () => ok()); });
+async function agendarItemPiloto(it, quando) {
+    const d = jsPiloto(it.dados);
+    const leg = [d.legenda || '', (d.creditos || []).filter(Boolean).length ? '\n' + d.creditos.filter(Boolean).join('\n') : ''].join('').trim();
+    const q = quando === 'agora' ? new Date().toISOString() : await proximoHorarioPiloto(it.dono);
+    const midias = [{ url: it.video_url, mime: 'video/mp4', thumb: it.capa || '', pronto: true }];
+    const metr = JSON.stringify({ frase: d.frase || d.titulo || '', piloto: it.id });
+    const roboId = await new Promise((ok, ko) => db.run(`INSERT INTO robo_posts (dono, tipo, midias, legenda, hashtags, quando, status, projeto_id, auto_horario, origem, metricas) VALUES (?, 'reels', ?, ?, ?, ?, 'agendado', ?, ?, 'piloto', ?)`,
+        [it.dono, JSON.stringify(midias), leg.slice(0, 2200), String(d.hashtags || '').slice(0, 600), q, it.projeto_id || null, quando === 'agora' ? 0 : 1, metr], function (e) { e ? ko(e) : ok(this.lastID); }));
+    await atualizarItemPiloto(it.id, { status: 'agendado', robo_id: roboId });
+    if (quando === 'agora') rodarRoboPost(roboId);
+    return { roboId, quando: q };
+}
+async function produzirFrasePiloto(dono, cfg, id) {
+    const it = await dbGet(`SELECT * FROM piloto_itens WHERE id = ?`, [id]); const d = jsPiloto(it.dados);
+    try {
+        const v = await criarVideoFrasePiloto(dono, cfg, d);
+        Object.assign(d, { creditos: v.creditos, filmagem: v.filmagem, propria: v.propria, dur: v.dur });
+        await atualizarItemPiloto(id, { status: 'aprovar', video_url: v.videoUrl, capa: v.capa, projeto_id: v.projetoId, dados: JSON.stringify(d), erro: null });
+        if (cfg.aprovacao === 'auto') await agendarItemPiloto(await dbGet(`SELECT * FROM piloto_itens WHERE id = ?`, [id]));
+        return true;
+    } catch (e) { await atualizarItemPiloto(id, { status: 'erro', erro: e.message.slice(0, 400) }); return false; }
+}
+async function narrarRoteiroPiloto(dono, cfg, id) {
+    const it = await dbGet(`SELECT * FROM piloto_itens WHERE id = ?`, [id]); const d = jsPiloto(it.dados);
+    await atualizarItemPiloto(id, { status: 'gerando', erro: null });
+    const job = { status: 'trabalhando', t: Date.now() };
+    try {
+        await criarPostIaEst(job, { dono, userId: await criadorPiloto(dono), roteiro: d.roteiro, tema: '', duracao: 40, voz: '', velocidade: 0, musica: cfg.musica !== false, destino: 'nada', base: await baseRobo(), inspiracao: d.inspiracao || '' });
+        if (!d.legenda && job.legenda) d.legenda = job.legenda; if (!d.hashtags && job.hashtags) d.hashtags = job.hashtags; d.creditos = job.creditos || []; d.narrado = true;
+        await atualizarItemPiloto(id, { status: 'aprovar', video_url: job.videoUrl, capa: job.capa || '', projeto_id: job.projetoId || null, dados: JSON.stringify(d) });
+        if (cfg.aprovacao === 'auto') await agendarItemPiloto(await dbGet(`SELECT * FROM piloto_itens WHERE id = ?`, [id]));
+    } catch (e) { await atualizarItemPiloto(id, { status: 'gravar', erro: 'Não consegui narrar: ' + e.message.slice(0, 300) }); }
+}
+const GERANDO_PILOTO = new Set();
+async function gerarDiaPiloto(dono, opc) {
+    opc = opc || {};
+    if (GERANDO_PILOTO.has(dono)) throw new Error('O piloto já está criando o conteúdo. Espere terminar.');
+    GERANDO_PILOTO.add(dono);
+    try {
+        const cfg = await cfgPiloto(dono), dia = diaBrRobo(Date.now());
+        let nF = opc.frases !== undefined ? opc.frases : Math.max(0, Math.min(24, (Array.isArray(cfg.horarios) && cfg.horarios.length ? cfg.horarios.length - (cfg.roteiroModo === 'video' ? Math.min(cfg.horarios.length - 1, Number(cfg.roteirosDia) || 0) : 0) : Number(cfg.frasesDia) || 0))), nR = opc.roteiros !== undefined ? opc.roteiros : Math.max(0, Math.min(2, Number(cfg.roteirosDia) || 0));
+        if (opc.frases === undefined && cfg.aprovacao === 'auto') { const v = await vagasHojePiloto(dono, cfg); if (v !== null) nF = Math.min(nF, v); }
+        if (!nF && !nR) return { frases: 0, roteiros: 0, prontos: 0, aviso: 'Todos os horários de hoje já têm post. O próximo lote sai amanhã.' };
+        const plano = await planoDiaPiloto(dono, cfg, nF, nR);
+        const novo = (tipo, dados, status) => new Promise((ok, ko) => db.run(`INSERT INTO piloto_itens (dono, dia, tipo, status, dados) VALUES (?, ?, ?, ?, ?)`, [dono, dia, tipo, status, JSON.stringify(dados)], function (e) { e ? ko(e) : ok(this.lastID); }));
+        const idsF = []; for (const f of plano.frases) idsF.push(await novo('frase', f, 'gerando'));
+        const idsR = []; for (const r of plano.roteiros) idsR.push(await novo('roteiro', r, cfg.roteiroModo === 'video' ? 'gerando' : 'gravar'));
+        let ok = 0;
+        for (const id of idsF) if (await produzirFrasePiloto(dono, cfg, id)) ok++;
+        if (cfg.roteiroModo === 'video') for (const id of idsR) await narrarRoteiroPiloto(dono, cfg, id);
+        // guarda o uso da biblioteca e do banco (para não repetir filmagem)
+        const atual = await cfgPiloto(dono); atual.biblioteca = (atual.biblioteca || []).map(b => (cfg.biblioteca || []).find(x => x.url === b.url) || b); atual.usadosBanco = cfg.usadosBanco || atual.usadosBanco; await salvarCfgPiloto(dono, atual);
+        const auto = cfg.aprovacao === 'auto';
+        const partes = [ok ? `${ok} vídeo(s) ${auto ? 'agendado(s) nos melhores horários' : 'esperando a sua aprovação'}` : '', idsR.length ? `${idsR.length} roteiro(s) ${cfg.roteiroModo === 'video' ? 'virando vídeo' : 'para você gravar'}` : ''].filter(Boolean);
+        avisarRobo(dono, '🚀 Piloto: conteúdo de hoje pronto', partes.join(' · ') || 'Nada criado hoje (veja os avisos no Piloto).');
+        return { frases: idsF.length, roteiros: idsR.length, prontos: ok, aviso: plano.aviso || '' };
+    } finally { GERANDO_PILOTO.delete(dono); }
+}
+// ---------- acompanhamento: 2 h e 24 h depois de cada post ----------
+async function metricasMidiaIg(ig, id) {
+    const out = {};
+    for (const m of ['reach', 'views', 'likes', 'comments', 'saved', 'shares']) {
+        try { const j = await igEst('GET', `/${id}/insights`, { metric: m }, ig.token); const d = (j.data || [])[0]; const v = d ? (d.values && d.values[0] ? d.values[0].value : (d.total_value || {}).value) : null; if (v !== null && v !== undefined) out[m] = Number(v) || 0; } catch (e) {}
+    }
+    if (out.likes === undefined || out.comments === undefined) { try { const b = await igEst('GET', '/' + id, { fields: 'like_count,comments_count' }, ig.token); if (out.likes === undefined && b.like_count !== undefined) out.likes = b.like_count; if (out.comments === undefined && b.comments_count !== undefined) out.comments = b.comments_count; } catch (e) {} }
+    return out;
+}
+const alcancePiloto = m => m ? (m.reach ?? m.views ?? ((m.likes || 0) * 10 + (m.comments || 0) * 30)) : null;
+async function basePiloto(dono, ponto) {
+    const l = (await dbAll(`SELECT metricas FROM robo_posts WHERE dono = ? AND status = 'publicado' AND metricas LIKE ? ORDER BY publicado_em DESC LIMIT 15`, [dono, '%"' + ponto + '"%']).catch(() => []))
+        .map(r => alcancePiloto(jsPiloto(r.metricas)[ponto])).filter(v => v !== null && isFinite(v)).sort((a, b) => a - b);
+    return l.length >= 3 ? { v: l[Math.floor(l.length / 2)], fonte: 'seus posts no mesmo horário' } : null;
+}
+async function acompanharPilotoDono(dono) {
+    const ig = await lerIgEst(dono); if (!ig.userId || !ig.token) return;
+    const cfg = await cfgPiloto(dono);
+    const posts = await dbAll(`SELECT * FROM robo_posts WHERE dono = ? AND status = 'publicado' AND tipo != 'story' AND ig_media_id IS NOT NULL AND publicado_em > ? ORDER BY publicado_em`, [dono, new Date(Date.now() - 3 * 86400000).toISOString()]).catch(() => []);
+    let medianaConta = null;
+    for (const p of posts) {
+        const m = jsPiloto(p.metricas), idade = (Date.now() - new Date(p.publicado_em)) / 3600000;
+        for (const [ponto, h] of [['h2', 2], ['h24', 24]]) {
+            if (idade < h || m[ponto] || (ponto === 'h2' && idade > 6)) continue;
+            const x = await metricasMidiaIg(ig, p.ig_media_id); x.em = new Date().toISOString();
+            let base = await basePiloto(dono, ponto);
+            if (!base) {
+                if (medianaConta === null) { try { const c = classificarPostsIg((await lerPerfilIg(dono)).posts || []); const al = (c.posts || []).map(q => Number(q.alcance ?? q.views)).filter(v => isFinite(v) && v > 0).sort((a, b) => a - b); medianaConta = al.length ? al[Math.floor(al.length / 2)] : 0; } catch (e) { medianaConta = 0; } }
+                if (medianaConta) base = { v: Math.round(medianaConta * (ponto === 'h2' ? 0.3 : 0.75)), fonte: 'média dos seus últimos posts' };
+            }
+            const a = alcancePiloto(x);
+            x.base = base ? base.v : null; x.baseFonte = base ? base.fonte : '';
+            x.rotulo = base && a !== null ? (a >= base.v * 1.3 ? 'acima' : a < base.v * 0.6 ? 'abaixo' : 'media') : 'media';
+            m[ponto] = x;
+            const r = jsPiloto(p.reforco);
+            if (ponto === 'h2' && !r.story && (cfg.reforco === 'sempre' || (cfg.reforco !== 'nunca' && x.rotulo === 'abaixo')) && p.tipo === 'reels') {
+                let midias = []; try { midias = JSON.parse(p.midias || '[]'); } catch (e) {}
+                if (midias[0]) {
+                    const sid = await new Promise(ok => db.run(`INSERT INTO robo_posts (dono, tipo, midias, legenda, quando, status, origem) VALUES (?, 'story', ?, '', ?, 'agendado', 'reforco')`, [dono, JSON.stringify(midias.slice(0, 1)), new Date().toISOString()], function () { ok(this.lastID); }));
+                    r.story = sid; r.em = new Date().toISOString(); db.run(`UPDATE robo_posts SET reforco = ? WHERE id = ?`, [JSON.stringify(r), p.id]);
+                }
+            }
+            db.run(`UPDATE robo_posts SET metricas = ? WHERE id = ?`, [JSON.stringify(m), p.id]);
+            const titulo = (m.frase || (p.legenda || '').split('\n')[0] || 'seu post').slice(0, 70);
+            if (ponto === 'h2' && x.rotulo === 'acima') avisarRobo(dono, '🔥 Post bombando', `"${titulo}" está acima da média. Responda os comentários agora: conversa na 1ª hora empurra mais.`);
+            if (ponto === 'h2' && x.rotulo === 'abaixo') avisarRobo(dono, '📉 Alcance abaixo da média', `"${titulo}"${r.story ? ': reforcei com um story' : ''}. Mande no status do WhatsApp e responda os comentários.`);
+        }
+    }
+}
+async function donosPiloto() { const l = await dbAll(`SELECT key, value FROM integration_settings WHERE key LIKE 'piloto_cfg%'`).catch(() => []); return l.filter(r => jsPiloto(r.value).ativo).map(r => Number(String(r.key).split(':')[1] || 0)); }
+// relógio do piloto: cria o conteúdo do dia no horário escolhido (uma vez por dia)
+setInterval(async () => {
+    for (const dono of await donosPiloto()) {
+        try {
+            const cfg = await cfgPiloto(dono), dia = diaBrRobo(Date.now());
+            if (cfg.ultimoDia === dia || horaAgoraBr() < (cfg.horaCriar || '05:30') || GERANDO_PILOTO.has(dono)) continue;
+            cfg.ultimoDia = dia; await salvarCfgPiloto(dono, cfg);
+            ALS_EST.run({ dono }, () => gerarDiaPiloto(dono)).catch(e => { console.warn('Piloto:', e.message); avisarRobo(dono, '⚠️ Piloto não criou o conteúdo de hoje', e.message.slice(0, 120)); });
+        } catch (e) {}
+    }
+}, 5 * 60 * 1000);
+// acompanhamento de todos os posts publicados pelo robô (do piloto ou não)
+setInterval(async () => { for (const d of await donosIgConectados()) await ALS_EST.run({ dono: d }, () => acompanharPilotoDono(d)).catch(e => console.warn('Piloto acompanhamento:', e.message)); }, 15 * 60 * 1000);
+
+// ---------- rotas ----------
+const itemPilotoJson = r => { const d = jsPiloto(r.dados); return { id: r.id, dia: r.dia, tipo: r.tipo, status: r.status, dados: d, video_url: r.video_url, capa: r.capa, robo_id: r.robo_id, projeto_id: r.projeto_id, erro: r.erro, criado_em: r.criado_em }; };
+app.get('/api/admin/estudio/piloto', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(); salvarBasePublicaEst(baseUrlPublicaDpo(req));
+    const [cfg, ig, robo, hor, inter, bc] = await Promise.all([cfgPiloto(dono), lerIgEst(dono), cfgRobo(dono), melhoresHorariosRobo(dono), cfgInteracaoIg(dono), cfgBrollEst()]);
+    const itens = await dbAll(`SELECT * FROM piloto_itens WHERE dono = ? AND (status NOT IN ('descartado', 'agendado') OR criado_em > ?) ORDER BY id DESC LIMIT 60`, [dono, new Date(Date.now() - 10 * 86400000).toISOString()]).catch(() => []);
+    const roboIds = itens.map(i => i.robo_id).filter(Boolean);
+    const robos = roboIds.length ? await dbAll(`SELECT id, status, quando, permalink, erro FROM robo_posts WHERE id IN (${roboIds.map(() => '?').join(',')})`, roboIds).catch(() => []) : [];
+    const acomp = await dbAll(`SELECT id, tipo, legenda, midias, publicado_em, permalink, metricas, reforco, origem FROM robo_posts WHERE dono = ? AND status = 'publicado' AND tipo != 'story' AND publicado_em > ? ORDER BY publicado_em DESC LIMIT 20`, [dono, new Date(Date.now() - 14 * 86400000).toISOString()]).catch(() => []);
+    res.json({ cfg: Object.assign({}, cfg, { usadosBanco: undefined }), gerando: GERANDO_PILOTO.has(dono), ia: iaDisponivelMt(), instagram: !!(ig.userId && ig.token), banco: !!(bc.pexels || bc.pixabay),
+        robo: { ativo: robo.ativo !== false, postsDia: robo.postsDia, horarios: robo.horarios && robo.horarios.length ? robo.horarios : hor.horarios, fonte: robo.horarios && robo.horarios.length ? 'voce' : hor.fonte },
+        comentarios: !!inter.ativo, itens: itens.map(r => Object.assign(itemPilotoJson(r), { robo: robos.find(x => x.id === r.robo_id) || null })),
+        acompanhamento: acomp.map(p => { let mi = []; try { mi = JSON.parse(p.midias || '[]'); } catch (e) {} return { id: p.id, tipo: p.tipo, titulo: (jsPiloto(p.metricas).frase || (p.legenda || '').split('\n')[0] || '').slice(0, 120), capa: (mi[0] || {}).thumb || '', publicado_em: p.publicado_em, permalink: p.permalink, metricas: jsPiloto(p.metricas), reforco: jsPiloto(p.reforco), origem: p.origem || '' }; }) });
+});
+app.put('/api/admin/estudio/piloto/config', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(), b = req.body || {}, c = await cfgPiloto(dono);
+    if (b.ativo !== undefined) c.ativo = !!b.ativo;
+    if (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(b.horaCriar || ''))) { if (b.horaCriar !== c.horaCriar && b.horaCriar > horaAgoraBr()) c.ultimoDia = c.ultimoDia === diaBrRobo(Date.now()) ? c.ultimoDia : ''; c.horaCriar = b.horaCriar; }
+    if (b.frasesDia !== undefined) c.frasesDia = Math.max(0, Math.min(24, Number(b.frasesDia) || 0));
+    if (Array.isArray(b.horarios)) c.horarios = [...new Set(b.horarios.map(h => String(h).trim()).filter(h => /^([01]\d|2[0-3]):[0-5]\d$/.test(h)))].sort().slice(0, 24);
+    if (b.roteirosDia !== undefined) c.roteirosDia = Math.max(0, Math.min(2, Number(b.roteirosDia) || 0));
+    if (['gravar', 'video'].includes(b.roteiroModo)) c.roteiroModo = b.roteiroModo;
+    if (['aprovar', 'auto'].includes(b.aprovacao)) c.aprovacao = b.aprovacao;
+    if (['baixo', 'sempre', 'nunca'].includes(b.reforco)) c.reforco = b.reforco;
+    if (['auto', 'banco'].includes(b.fonteVisual)) c.fonteVisual = b.fonteVisual;
+    if (b.musica !== undefined) c.musica = !!b.musica;
+    if (b.nicho !== undefined) c.nicho = String(b.nicho).slice(0, 800);
+    if (b.visuais !== undefined) c.visuais = String(b.visuais).slice(0, 300);
+    if (b.frasesProprias !== undefined) c.frasesProprias = (Array.isArray(b.frasesProprias) ? b.frasesProprias : String(b.frasesProprias).split('\n')).map(s => String(s).trim()).filter(s => s.length > 5).slice(0, 200).map(s => s.slice(0, 220));
+    // ligou depois do horário de hoje: começa amanhã (para não criar de surpresa agora)
+    if (b.ativo && !c.ultimoDia && horaAgoraBr() >= c.horaCriar) c.ultimoDia = diaBrRobo(Date.now());
+    await salvarCfgPiloto(dono, c);
+    res.json({ cfg: c, message: c.ativo ? `✅ Piloto ligado: cria o conteúdo todo dia às ${c.horaCriar}${c.aprovacao === 'auto' ? ' e agenda sozinho.' : ' e espera a sua aprovação.'}` : '⏸️ Piloto desligado.' });
+});
+app.post('/api/admin/estudio/piloto/gerar', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(), b = req.body || {};
+    if (GERANDO_PILOTO.has(dono)) return res.status(400).json({ error: 'Já estou criando. Espere terminar.' });
+    if (!(await ffmpegDisponivel())) return res.status(400).json({ error: 'O servidor não tem o ffmpeg para montar o vídeo.' });
+    salvarBasePublicaEst(baseUrlPublicaDpo(req));
+    const opc = {}; if (b.frases !== undefined) opc.frases = Math.max(0, Math.min(24, Number(b.frases) || 0)); if (b.roteiros !== undefined) opc.roteiros = Math.max(0, Math.min(2, Number(b.roteiros) || 0));
+    res.json({ message: '⚡ Criando o conteúdo de hoje… leva de 1 a 3 minutos por vídeo. Pode sair da tela: aviso no celular quando ficar pronto.' });
+    ALS_EST.run({ dono }, () => gerarDiaPiloto(dono, opc)).then(r => { if (r && r.aviso) PILOTO_ERRO.set(dono, { t: Date.now(), erro: r.aviso }); }).catch(e => { console.warn('Piloto manual:', e.message); PILOTO_ERRO.set(dono, { t: Date.now(), erro: e.message }); });
+});
+const PILOTO_ERRO = new Map();
+app.get('/api/admin/estudio/piloto/status', requireRole('admin', 'estudio'), (req, res) => { const d = donoAtualEst(), e = PILOTO_ERRO.get(d); res.json({ gerando: GERANDO_PILOTO.has(d), erro: e && Date.now() - e.t < 10 * 60000 ? e.erro : null }); });
+async function itemDoDonoPiloto(req, res) { const it = await dbGet(`SELECT * FROM piloto_itens WHERE id = ? AND dono = ?`, [req.params.id, donoAtualEst()]).catch(() => null); if (!it) res.status(404).json({ error: 'Item não encontrado.' }); return it; }
+app.put('/api/admin/estudio/piloto/itens/:id', requireRole('admin', 'estudio'), async (req, res) => {
+    const it = await itemDoDonoPiloto(req, res); if (!it) return; const d = jsPiloto(it.dados), b = req.body || {};
+    ['legenda', 'hashtags', 'roteiro', 'gancho'].forEach(k => { if (typeof b[k] === 'string') d[k] = b[k].slice(0, k === 'roteiro' ? 3000 : 2200); });
+    await atualizarItemPiloto(it.id, { dados: JSON.stringify(d) });
+    if (it.robo_id && (b.legenda !== undefined || b.hashtags !== undefined)) db.run(`UPDATE robo_posts SET legenda = ?, hashtags = ? WHERE id = ? AND status IN ('agendado', 'rascunho')`, [String(d.legenda || '').slice(0, 2200), String(d.hashtags || '').slice(0, 600), it.robo_id]);
+    res.json({ message: 'Salvo.' });
+});
+app.post('/api/admin/estudio/piloto/itens/:id/aprovar', requireRole('admin', 'estudio'), async (req, res) => {
+    const it = await itemDoDonoPiloto(req, res); if (!it) return;
+    if (!it.video_url) return res.status(400).json({ error: it.tipo === 'roteiro' ? 'Envie o vídeo gravado ou peça para a IA narrar antes.' : 'O vídeo ainda não ficou pronto.' });
+    if (it.status === 'agendado') return res.status(400).json({ error: 'Já está na fila do robô.' });
+    const b = req.body || {}; if (typeof b.legenda === 'string' || typeof b.hashtags === 'string') { const d = jsPiloto(it.dados); if (typeof b.legenda === 'string') d.legenda = b.legenda.slice(0, 2200); if (typeof b.hashtags === 'string') d.hashtags = b.hashtags.slice(0, 600); it.dados = JSON.stringify(d); await atualizarItemPiloto(it.id, { dados: it.dados }); }
+    if (b.quando === 'agora') salvarBasePublicaEst(baseUrlPublicaDpo(req));
+    const r = await agendarItemPiloto(it, b.quando === 'agora' ? 'agora' : 'auto');
+    res.json({ message: b.quando === 'agora' ? '🚀 Publicando agora… leva de 1 a 5 minutos.' : '✅ Aprovado: o robô publica ' + new Date(r.quando).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' (melhor horário livre).' });
+});
+app.post('/api/admin/estudio/piloto/itens/:id/descartar', requireRole('admin', 'estudio'), async (req, res) => {
+    const it = await itemDoDonoPiloto(req, res); if (!it) return;
+    if (it.robo_id) { const r = await dbGet(`SELECT status FROM robo_posts WHERE id = ?`, [it.robo_id]).catch(() => null); if (r && r.status === 'publicado') return res.status(400).json({ error: 'Já foi publicado.' }); if (r && r.status === 'publicando') return res.status(400).json({ error: 'Está sendo publicado agora.' }); db.run(`DELETE FROM robo_posts WHERE id = ? AND status IN ('agendado', 'rascunho', 'erro')`, [it.robo_id]); }
+    await atualizarItemPiloto(it.id, { status: 'descartado' });
+    res.json({ message: 'Descartado.' });
+});
+// outra filmagem (e, se quiser, outra frase): refaz o vídeo
+app.post('/api/admin/estudio/piloto/itens/:id/refazer', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(), it = await itemDoDonoPiloto(req, res); if (!it) return;
+    if (it.tipo !== 'frase') return res.status(400).json({ error: 'Só vídeos de frase podem ser refeitos.' });
+    if (it.status === 'agendado') return res.status(400).json({ error: 'Já está na fila. Descarte e crie outro.' });
+    const d = jsPiloto(it.dados), b = req.body || {};
+    if (typeof b.frase === 'string' && b.frase.trim().length > 5) d.frase = b.frase.trim().slice(0, 220);
+    if (typeof b.busca === 'string' && b.busca.trim()) { d.busca = b.busca.trim().slice(0, 80); d.busca2 = ''; }
+    await atualizarItemPiloto(it.id, { status: 'gerando', dados: JSON.stringify(d), erro: null });
+    res.json({ message: '🔄 Montando de novo com outra filmagem…' });
+    ALS_EST.run({ dono }, async () => { const cfg = await cfgPiloto(dono); const a = Object.assign({}, cfg, { aprovacao: 'aprovar' }); await produzirFrasePiloto(dono, a, it.id); const atual = await cfgPiloto(dono); atual.biblioteca = (atual.biblioteca || []).map(x => (a.biblioteca || []).find(y => y.url === x.url) || x); atual.usadosBanco = a.usadosBanco; await salvarCfgPiloto(dono, atual); }).catch(() => {});
+});
+app.post('/api/admin/estudio/piloto/itens/:id/narrar', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(), it = await itemDoDonoPiloto(req, res); if (!it) return;
+    if (it.tipo !== 'roteiro') return res.status(400).json({ error: 'Só roteiros viram vídeo narrado.' });
+    if (!(await ffmpegDisponivel())) return res.status(400).json({ error: 'O servidor não tem o ffmpeg para montar o vídeo.' });
+    salvarBasePublicaEst(baseUrlPublicaDpo(req));
+    res.json({ message: '🤖 A IA está narrando e montando o vídeo com cenas reais… leva de 2 a 5 minutos.' });
+    ALS_EST.run({ dono }, async () => narrarRoteiroPiloto(dono, Object.assign(await cfgPiloto(dono), { aprovacao: 'aprovar' }), it.id)).catch(() => {});
+});
+// você gravou o roteiro: o vídeo entra no item, pronto para aprovar/agendar
+app.post('/api/admin/estudio/piloto/itens/:id/video', requireRole('admin', 'estudio'), async (req, res) => {
+    const it = await itemDoDonoPiloto(req, res); if (!it) return;
+    const url = String((req.body || {}).url || '').split('?')[0];
+    if (!/^\/uploads\/[\w.\-]+$/.test(url) || !arquivoDaUrlEst(url)) return res.status(400).json({ error: 'Envie o vídeo de novo.' });
+    let capa = ''; try { const nc = 'capa-' + Date.now() + '-p' + it.id + '.jpg'; await rodarFfmpegJa(['-y', '-hide_banner', '-loglevel', 'error', '-ss', '1', '-i', arquivoDaUrlEst(url), '-frames:v', '1', '-vf', 'scale=540:-2', '-q:v', '3', path.join(PASTA_UPLOADS, nc)], 30000); capa = '/uploads/' + nc; } catch (e) {}
+    await atualizarItemPiloto(it.id, { video_url: url, capa, status: 'aprovar', erro: null });
+    res.json({ message: '✅ Vídeo recebido. Confira a legenda e aprove.' });
+});
+// biblioteca de filmagens suas (estrada, armazém, pôr do sol…): o piloto usa primeiro, as menos usadas
+app.post('/api/admin/estudio/piloto/biblioteca', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(), c = await cfgPiloto(dono), l = Array.isArray((req.body || {}).videos) ? req.body.videos : [req.body || {}];
+    let n = 0;
+    for (const v of l) { const url = String(v.url || '').split('?')[0]; if (!/^\/uploads\/[\w.\-]+$/.test(url) || !arquivoDaUrlEst(url) || c.biblioteca.some(b => b.url === url)) continue; c.biblioteca.push({ url, nome: String(v.nome || 'Vídeo').slice(0, 80), usos: 0, em: new Date().toISOString() }); n++; }
+    c.biblioteca = c.biblioteca.slice(-80); await salvarCfgPiloto(dono, c);
+    res.json({ biblioteca: c.biblioteca, message: n ? `✅ ${n} vídeo(s) na sua biblioteca.` : 'Nada novo.' });
+});
+app.delete('/api/admin/estudio/piloto/biblioteca', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(), c = await cfgPiloto(dono), url = String((req.query || {}).url || '');
+    c.biblioteca = (c.biblioteca || []).filter(b => b.url !== url); await salvarCfgPiloto(dono, c); res.json({ biblioteca: c.biblioteca, message: 'Removido da biblioteca.' });
+});
+app.post('/api/admin/estudio/piloto/acompanhar', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(); try { await acompanharPilotoDono(dono); res.json({ message: 'Números atualizados.' }); } catch (e) { res.status(400).json({ error: e.message }); }
+});
+
 // cabeçalho da Central do Instagram: foto, @, números e bio (1 chamada, guardado por 10 min)
 const CACHE_PERFIL_IG = new Map();
 app.get('/api/admin/estudio/instagram/perfil-resumo', requireRole('admin', 'estudio'), async (req, res) => {
