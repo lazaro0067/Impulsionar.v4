@@ -18218,7 +18218,7 @@ function arquivoDaUrlEst(url) {
 function assTempo(s) { s = Math.max(0, s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), seg = s % 60; return `${h}:${String(m).padStart(2, '0')}:${seg.toFixed(2).padStart(5, '0')}`; }
 function assCor(hex, alfa) { const h = String(hex || '#ffffff').replace('#', ''); const c = h.length === 3 ? h.split('').map(x => x + x).join('') : h.padEnd(6, 'f'); return `&H${(alfa || '00')}${c.slice(4, 6)}${c.slice(2, 4)}${c.slice(0, 2)}`.toUpperCase(); }
 function montarAssEst(textos, W, H) {
-    const est = { legenda: { tam: 68, y: 0.66, cor: '#ffffff', borda: 5, neg: 1 }, gancho: { tam: 76, y: 0.24, cor: '#ffffff', borda: 0, caixa: '#dc4c4c', neg: 1 }, apoio: { tam: 58, y: 0.2, cor: '#ffffff', borda: 4, neg: 1 }, cta: { tam: 64, y: 0.74, cor: '#0b1329', borda: 0, caixa: '#ffd600', neg: 1 }, titulo: { tam: 120, y: 0.36, cor: '#ffffff', borda: 4, neg: 1 }, caixa: { tam: 52, y: 0.82, cor: '#ffffff', borda: 0, caixa: '#000000', neg: 0 }, frase: { tam: 46, y: 0.22, cor: '#ffffff', borda: 1, neg: 0, sombra: 3, margem: 150 } };
+    const est = { legenda: { tam: 68, y: 0.66, cor: '#ffffff', borda: 5, neg: 1 }, gancho: { tam: 76, y: 0.24, cor: '#ffffff', borda: 0, caixa: '#dc4c4c', neg: 1 }, apoio: { tam: 58, y: 0.2, cor: '#ffffff', borda: 4, neg: 1 }, cta: { tam: 64, y: 0.74, cor: '#0b1329', borda: 0, caixa: '#ffd600', neg: 1 }, titulo: { tam: 120, y: 0.36, cor: '#ffffff', borda: 4, neg: 1 }, caixa: { tam: 52, y: 0.82, cor: '#ffffff', borda: 0, caixa: '#000000', neg: 0 }, frase: { tam: 58, y: 0.3, cor: '#ffffff', borda: 2.5, neg: 1, sombra: 4, margem: 110 } };
     const k = W / 1080; const linhas = [];
     linhas.push('[Script Info]', 'ScriptType: v4.00+', `PlayResX: ${W}`, `PlayResY: ${H}`, 'WrapStyle: 0', 'ScaledBorderAndShadow: yes', '', '[V4+ Styles]',
         'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding');
@@ -19367,7 +19367,74 @@ db.run(`CREATE TABLE IF NOT EXISTS piloto_itens (id INTEGER PRIMARY KEY AUTOINCR
 ['metricas TEXT', 'reforco TEXT', 'origem TEXT'].forEach(c => db.run(`ALTER TABLE robo_posts ADD COLUMN ${c}`, () => {}));
 const CFG_PILOTO_PADRAO = { ativo: false, horaCriar: '05:30', horarios: ['07:40', '12:10', '18:40'], frasesDia: 3, roteirosDia: 1, roteiroModo: 'gravar', aprovacao: 'auto', musica: true, reforco: 'baixo', fonteVisual: 'auto',
     nicho: '', visuais: '', frasesProprias: [], biblioteca: [], usadosBanco: [], ultimoDia: '' };
-const VISUAIS_PILOTO = ['sunset road car window', 'golden hour highway driving', 'city night traffic', 'truck highway sunset', 'warehouse forklift', 'ocean waves sunset', 'rain window night', 'sunrise clouds', 'forest sunlight', 'man walking city night'];
+const VISUAIS_PILOTO = ['sunset road car window', 'golden hour highway driving', 'sunrise clouds sky', 'truck highway sunset', 'rain on window night', 'ocean waves sunset calm', 'city lights bokeh night', 'empty road morning fog', 'coffee morning window', 'mountain sunrise', 'sky clouds timelapse', 'dark moody forest light'];
+// 📚 Banco de frases do piloto (originais, no tom de liderança e operação): garante post bom todo dia, mesmo sem IA.
+// Cada uma traz a frase da tela + a legenda pensada para ela. A IA, quando conectada, pesquisa as mensagens em alta e cria novas.
+const FRASES_BANCO_PILOTO = [
+    ['Cargo te dá a cadeira. Exemplo te dá o time.', 'Ninguém segue crachá.\nO time copia o que você faz no corredor, não o que você fala na reunião.'],
+    ['Quem só aparece para cobrar ensina o time a se esconder.', 'Presença não é vigilância.\nApareça também quando dá certo: para ajudar, ouvir e agradecer.'],
+    ['Não é o caminhão que atrasa. É a decisão que ninguém tomou na hora certa.', 'Atraso começa antes da estrada.\nQuase todo problema de hoje é uma conversa que ficou para amanhã.'],
+    ['Líder que nunca está errado tem um time que nunca fala.', 'Silêncio na reunião não é concordância.\nQuando você admite o seu erro, o time ganha coragem de mostrar o dele.'],
+    ['Meta sem rotina é só desejo com número.', 'O resultado mora no dia a dia.\nQuem acompanha todo dia não precisa correr no fim do mês.'],
+    ['Você não precisa ser o mais forte da sala. Precisa ser quem faz a sala crescer.', 'Liderar não é brilhar sozinho.\nÉ fazer cada pessoa do time sair melhor do que entrou.'],
+    ['Elogio em público. Correção em particular. Simples, e quase ninguém faz.', 'A forma como você corrige decide se a pessoa melhora ou se fecha.\nRespeito também é técnica de gestão.'],
+    ['Seu time não lembra do que você falou. Lembra de como você reagiu quando deu errado.', 'O dia ruim mostra quem é o líder.\nCalma na crise vale mais que discurso bonito na festa.'],
+    ['Quem treina o substituto não perde o lugar. Ganha a próxima cadeira.', 'Líder que guarda conhecimento vira gargalo.\nQuem ensina fica livre para crescer.'],
+    ['Tem dia que liderar é só manter a calma para o time não perder a dele.', 'Nem todo dia é de grande decisão.\nTem dia que o seu trabalho é ser o ponto firme no meio da tempestade.'],
+    ['Disciplina é fazer o básico bem feito no dia em que ninguém está olhando.', 'Resultado grande é feito de coisa pequena repetida.\nO básico, todo dia, ganha do extraordinário de vez em quando.'],
+    ['Antes de reclamar do time, olhe quem contratou, quem treinou e quem cobrou.', 'Time é espelho.\nQuando o resultado não vem, a primeira pergunta é para o líder.'],
+    ['O problema que você ignora na segunda vira a reunião de emergência da sexta.', 'Problema pequeno não some. Cresce.\nResolver cedo é mais barato, mais rápido e mais leve.'],
+    ['Comecei carregando caixa. O que me levou adiante não foi o cargo. Foi a atitude.', 'Ninguém nasce gerente.\nCada função foi escola. A diferença sempre esteve em como eu fazia o que estava na minha mão.'],
+    ['Você não vira líder quando é promovido. Vira quando alguém decide te seguir.', 'Promoção é nomeação.\nLiderança é confiança conquistada, um dia de cada vez.'],
+    ['Tudo que não é medido vira opinião. E opinião não fecha o mês.', 'Sem indicador, cada um tem a sua verdade.\nCom número na mesa, a conversa muda de nível.'],
+    ['Respeito não se impõe no grito. Se conquista na coerência.', 'Grito resolve na hora e destrói no mês.\nO time respeita quem faz o que fala.'],
+    ['Time bom não é o que não erra. É o que não esconde o erro.', 'Erro escondido vira prejuízo.\nErro mostrado cedo vira aprendizado.'],
+    ['Se tudo é prioridade, o time escolhe sozinho. E escolhe errado.', 'Prioridade é escolha.\nDizer o que NÃO fazer agora é tão importante quanto dizer o que fazer.'],
+    ['Feedback que chega tarde vira bronca.', 'Fale na hora, com fato e com calma.\nDepois de uma semana, já não é ajuda. É cobrança.'],
+    ['Antes de cobrar o resultado, pergunte se você deu a ferramenta.', 'Cobrar é fácil.\nDifícil é garantir treino, recurso e clareza antes de pedir entrega.'],
+    ['O turno da noite também é time. Lembre deles quando for agradecer.', 'Quem trabalha enquanto a empresa dorme sustenta o resultado da manhã.\nReconhecimento não pode ter horário.'],
+    ['Quem só olha a planilha não vê o motorista cansado.', 'Número mostra o quê.\nGente mostra o porquê. Líder precisa enxergar os dois.'],
+    ['Se tudo para quando você sai, você não montou um time. Montou uma dependência.', 'O teste do líder é a férias.\nTime preparado funciona sem você olhando.'],
+    ['Delegar não é largar. É ensinar, acompanhar e confiar.', 'Largar é jogar a tarefa e sumir.\nDelegar é preparar a pessoa para fazer melhor que você.'],
+    ['Não confunda movimento com resultado. Correria também pode ser desorganização.', 'Estar ocupado não é estar produzindo.\nPare, planeje e depois acelere.'],
+    ['Promessa de líder vale mais que contrato. O time anota tudo.', 'Cada promessa esquecida tira um pouco da sua credibilidade.\nPrometa menos e cumpra tudo.'],
+    ['Quem chega cedo vê o problema nascer. Quem chega tarde só vê o incêndio.', 'Estar presente no começo do turno muda o dia inteiro.\nPrevenir é sempre mais barato que apagar fogo.'],
+    ['Seja o líder que você queria ter tido quando estava no chão da operação.', 'Lembra do que você precisava ouvir?\nAgora é a sua vez de ser essa pessoa para alguém.'],
+    ['Não existe time desmotivado. Existe time sem saber para onde está indo.', 'Motivação nasce de clareza.\nMostre o destino, o caminho e o papel de cada um.'],
+    ['Crescer dói. Ficar parado dói mais. Só demora para perceber.', 'Todo crescimento custa conforto.\nMas a dor de olhar para trás e não ter tentado é maior.'],
+    ['O que você tolera, você ensina.', 'Cada atraso aceito vira regra.\nO padrão do time é o menor comportamento que o líder deixa passar.'],
+    ['Caráter é o que você faz quando a meta já bateu e ninguém está cobrando.', 'Fácil fazer certo com alguém olhando.\nO que você faz sozinho é o que você é.'],
+    ['Líder bom não grita. Explica, acompanha e reconhece.', 'Três verbos que mudam qualquer operação.\nQual deles você mais esquece no dia a dia?'],
+    ['Ninguém dá o melhor de si para quem não sabe o nome dele.', 'Saber o nome, a história e o objetivo de cada pessoa do time não é detalhe.\nÉ o começo da confiança.'],
+    ['Nenhuma entrega no prazo vale um acidente.', 'Segurança não é etapa. É valor.\nO time precisa ouvir isso de você, todos os dias.'],
+    ['Paciência com gente. Rigor com processo.', 'Gente erra, aprende e cresce.\nProcesso precisa ser firme para a gente ter onde se apoiar.'],
+    ['Seu exemplo fala no turno em que você não está.', 'O que você faz quando está presente vira o padrão de quando você está ausente.'],
+    ['Errar treinando é barato. Errar na rua é caro.', 'Treino parece perda de tempo até o dia em que evita o prejuízo.\nInvista antes, não depois.'],
+    ['Resultado sem gente é sorte. Gente sem resultado é ilusão. Líder entrega os dois.', 'Não dá para escolher um lado.\nO desafio é cuidar das pessoas e bater a meta ao mesmo tempo.'],
+    ['Se o time tem medo de te dar notícia ruim, você vai ser o último a saber.', 'Medo não é respeito.\nAgradeça quem traz o problema. É assim que ele chega cedo.'],
+    ['Comunicação não é o que você disse. É o que o time entendeu.', 'Se ninguém entendeu, você não comunicou.\nPergunte, confirme, repita.'],
+    ['Antes de pedir comprometimento, mostre constância.', 'O time se compromete com quem é igual na segunda e na sexta.\nConstância gera confiança.'],
+    ['Rotina chata é o que separa a operação que voa da que vive no improviso.', 'Checklist, reunião de 15 minutos, indicador no quadro.\nParece pouco. É tudo.'],
+    ['Trabalhar muito não é o mesmo que trabalhar certo.', 'Esforço sem direção cansa e não entrega.\nAntes de acelerar, confira se está no caminho certo.'],
+    ['Cada "deixa que eu faço" é uma chance de ensinar que você perdeu.', 'Fazer no lugar é mais rápido hoje.\nEnsinar é mais rápido para sempre.'],
+    ['Ninguém lembra do líder que bateu a meta. Lembra de quem fez ele crescer.', 'Meta passa todo mês.\nO que fica é o que você construiu nas pessoas.'],
+    ['Disciplina vence a motivação nos dias frios.', 'Motivação vem e vai.\nO hábito aparece mesmo quando você não está com vontade.'],
+    ['Quem não tem tempo para treinar vai ter tempo de sobra para corrigir.', 'Todo minuto de treino economiza uma hora de retrabalho.\nA conta sempre chega.'],
+    ['Ouvir antes de decidir resolve metade dos problemas antes de virarem número.', 'Quem está na ponta sabe o que a planilha ainda não mostrou.\nPergunte para quem faz.'],
+    ['O líder que você é hoje foi treinado pelo líder que você teve. Quebre o ciclo se for preciso.', 'Você pode repetir o que viveu ou escolher fazer diferente.\nO time agradece a segunda opção.'],
+    ['Pressão sem direção só gera cansaço.', 'Cobrar mais forte não ajuda quem não sabe o caminho.\nPrimeiro direção. Depois ritmo.'],
+    ['Reunião boa termina com dono e prazo. O resto é conversa.', 'Saiu da reunião sem saber quem faz o quê e até quando?\nEntão foi só um encontro.'],
+    ['Humildade é lembrar de onde veio sem usar isso de desculpa para parar.', 'A origem explica. Não limita.\nQuem veio de baixo sabe o valor de cada degrau.'],
+    ['Liderar é decidir com o que você tem, não com o que você queria ter.', 'Nunca vai ter o time perfeito, o recurso ideal ou o prazo confortável.\nO jogo é com as peças da mesa.'],
+    ['O time não precisa de um herói. Precisa de um líder que não desaparece.', 'Herói resolve tudo sozinho e cansa.\nLíder presente constrói gente que resolve junto.'],
+    ['A meta é do mês. O hábito é para a vida.', 'Bater a meta uma vez é bom.\nConstruir o hábito que bate todo mês é o que muda a carreira.'],
+    ['Quem cuida do time não precisa vigiar.', 'Controle demais é sinal de confiança de menos.\nPrepare bem e deixe o time jogar.'],
+    ['Ninguém pede para sair de um lugar onde é ouvido e cresce.', 'Rotatividade alta é recado.\nPergunte o que o time precisa antes de perguntar por que saíram.'],
+    ['Resultado é consequência. O foco é no que gera ele.', 'Olhar só o número do fim do mês é olhar pelo retrovisor.\nGerencie a causa, não só o efeito.'],
+];
+const CTAS_PILOTO = ['Manda para aquele líder que precisa ler isso hoje. 👊', 'Salva para lembrar na próxima reunião. 📌', 'Comenta "EU" se você já viveu isso. 👇', 'Concorda? Comenta 🔥 e compartilha com o seu time.', 'Marca quem é esse líder na sua vida. 🙌', 'Salva e lê de novo amanhã antes do turno. ☕'];
+const TAGS_PILOTO = ['#lideranca #gestaodepessoas #lider #desenvolvimentopessoal', '#lideranca #lider #gestao #carreira #operacao', '#lideranca #gestaodepessoas #logistica #motivacao', '#lider #lideranca #reflexao #crescimentoprofissional'];
+
 const MUSICAS_PILOTO = ['calmo', 'inspirador', 'emocionante', 'lofi', 'acustico'];
 async function cfgPiloto(dono) { const r = await dbGet(`SELECT value FROM integration_settings WHERE key = ?`, [chaveIgEst('piloto_cfg', dono)]).catch(() => null); try { return Object.assign({}, CFG_PILOTO_PADRAO, JSON.parse((r && r.value) || '{}')); } catch (e) { return { ...CFG_PILOTO_PADRAO }; } }
 function salvarCfgPiloto(dono, c) { return new Promise(ok => db.run(`INSERT INTO integration_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [chaveIgEst('piloto_cfg', dono), JSON.stringify(c)], () => ok())); }
@@ -19389,14 +19456,22 @@ async function frasesUsadasPiloto(dono) {
     return (await dbAll(`SELECT dados FROM piloto_itens WHERE dono = ? AND tipo = 'frase' AND criado_em > ? ORDER BY id DESC LIMIT 80`, [dono, new Date(Date.now() - 120 * 86400000).toISOString()]).catch(() => []))
         .map(r => jsPiloto(r.dados).frase).filter(Boolean);
 }
-function legendaLocalPiloto(frase) { return `${frase}\n\nSalva para lembrar amanhã cedo e manda para aquele líder que precisa ler isso hoje. 👊`; }
+function legendaLocalPiloto(frase) { return `${frase}\n\n${CTAS_PILOTO[Math.floor(Math.random() * CTAS_PILOTO.length)]}`; }
 const HASHTAGS_PILOTO = '#lideranca #gestaodepessoas #lider #desenvolvimentopessoal #reflexao';
 // plano do dia: frases (vídeo) + roteiros. Sem IA, usa as suas frases cadastradas.
 async function planoDiaPiloto(dono, cfg, nF, nR) {
     const usadas = await frasesUsadasPiloto(dono), norm = s => String(s || '').toLowerCase().replace(/[^\wà-ú]/g, '');
-    const proprias = () => (cfg.frasesProprias || []).filter(f => !usadas.some(u => norm(u) === norm(f))).slice(0, nF)
-        .map(f => ({ frase: f, legenda: legendaLocalPiloto(f), hashtags: HASHTAGS_PILOTO, busca: VISUAIS_PILOTO[Math.floor(Math.random() * VISUAIS_PILOTO.length)], musica: 'calmo', por_que: 'Frase sua (cadastrada no Piloto).', propria: true }));
-    if (!iaDisponivelMt()) { const f = proprias(); if (!f.length && nF) throw new Error('A IA não está conectada. Cadastre algumas frases suas no Piloto (uma por linha) ou conecte a IA.'); return { frases: f, roteiros: [], aviso: 'Sem IA: usei as suas frases cadastradas.' }; }
+    // sem IA (ou se ela falhar): as suas frases primeiro, depois o banco de frases do piloto — nunca repete
+    const sorteia = l => l[Math.floor(Math.random() * l.length)];
+    const proprias = () => {
+        const livres = f => !usadas.some(u => norm(u) === norm(f));
+        const suas = (cfg.frasesProprias || []).filter(livres).map(f => ({ frase: f, legenda: legendaLocalPiloto(f), por_que: 'Frase sua (cadastrada no Piloto).', propria: true }));
+        let banco = FRASES_BANCO_PILOTO.filter(([f]) => livres(f));
+        if (!banco.length) banco = FRASES_BANCO_PILOTO.slice(); // usou todas: recomeça
+        banco = banco.slice().sort(() => Math.random() - 0.5).map(([f, corpo]) => ({ frase: f, legenda: `${corpo}\n\n${sorteia(CTAS_PILOTO)}`, por_que: 'Frase do banco do piloto (curta, com virada no final).' }));
+        return [...suas, ...banco].slice(0, nF).map(x => Object.assign({ hashtags: sorteia(TAGS_PILOTO), busca: sorteia(VISUAIS_PILOTO), busca2: sorteia(VISUAIS_PILOTO), musica: sorteia(['calmo', 'inspirador', 'emocionante', 'acustico']) }, x));
+    };
+    if (!iaDisponivelMt()) return { frases: proprias(), roteiros: [], aviso: ANTHROPIC_API_KEY ? 'A chave da IA foi recusada (inválida ou sem crédito): usei o banco de frases do piloto. Para ele pesquisar as frases em alta, cadastre a chave em 🔑 Chaves e integrações.' : 'Sem IA conectada: usei o banco de frases do piloto. Para ele pesquisar as frases em alta no Instagram, conecte a IA em 🔑 Chaves e integrações.' };
     const desemp = await desempenhoPiloto(dono);
     const pedido = `PILOTO_DIA — conteúdo de hoje para o Instagram.
 NICHO E PÚBLICO: ${cfg.nicho || 'liderança, gestão de pessoas e operação logística (líderes, supervisores, gestores e quem quer crescer na carreira)'}
@@ -19404,8 +19479,8 @@ ${desemp}
 ${usadas.length ? 'FRASES JÁ USADAS (não repita nem parafraseie):\n' + usadas.slice(0, 40).map(f => '- ' + f).join('\n') : ''}
 ${nF ? `1) ${nF} FRASE(S) para o formato que está viralizando: filmagem REAL e calma (estrada no pôr do sol, chuva na janela, cidade à noite, caminhão na estrada, armazém) com UMA frase curta escrita na tela, sem narração, 10 a 14 segundos.
 COMO ACHAR AS FRASES: pesquise na internet (Instagram, TikTok, Pinterest, X, matérias sobre posts virais) as MENSAGENS que estão em alta AGORA — frases e reflexões que tiveram muito alcance, curtidas e compartilhamentos em posts de liderança, trabalho, carreira, disciplina e vida. Escolha as melhores e ADAPTE cada uma: reescreva com outras palavras, no tom do perfil e trazendo para a realidade da liderança e da operação (time, turno, entrega, resultado). Nunca copie o texto igual. Se a ideia for de um autor conhecido, ponha o crédito no fim da legenda ("Inspirado em: Nome").
-A frase É o post: faz a pessoa parar, se identificar e mandar para alguém. Até 22 palavras, linguagem simples, com contraste ou virada no final.
-Para cada frase: "frase"; "origem" (a mensagem em alta que serviu de base, onde estava e o link quando tiver); "legenda" (1ª linha = gancho que complementa a frase sem repetir; 2 a 4 linhas curtas aplicando a reflexão ao dia a dia do líder; termine pedindo para mandar para alguém, salvar ou comentar uma palavra); "hashtags" (3 a 5 específicas, numa string); "busca" e "busca2" (em inglês: filmagem vertical real e cinematográfica que combina com o clima da frase${cfg.visuais ? '; prefira: ' + cfg.visuais : ''}); "musica" (um de: ${MUSICAS_PILOTO.join(', ')}); "por_que" (1 frase: por que tende a viralizar).` : ''}
+A frase É o post: faz a pessoa parar, se identificar e mandar para alguém. Até 22 palavras, linguagem simples, com contraste ou virada no final. Seja CRIATIVO e varie: frase de virada ("Não é X. É Y."), verdade incômoda, pergunta que provoca, comparação do dia a dia da operação, lição de quem começou de baixo. Nada de clichê de coach, nada de erro de português, nada de frase genérica que serve para qualquer perfil.
+Para cada frase: "frase"; "origem" (a mensagem em alta que serviu de base, onde estava e o link quando tiver); "legenda" (1ª linha = gancho que complementa a frase sem repetir; 2 a 4 linhas curtas aplicando a reflexão ao dia a dia do líder; termine pedindo para mandar para alguém, salvar ou comentar uma palavra); "hashtags" (3 a 5 específicas, numa string); "busca" e "busca2" (em inglês: filmagem vertical real, calma e cinematográfica — pôr do sol, céu, estrada, chuva na janela, luz da manhã —, com pouco detalhe na parte de cima para a frase aparecer bem; nada de cena cheia de gente ou objetos; que combine com o clima da frase${cfg.visuais ? '; prefira: ' + cfg.visuais : ''}); "musica" (um de: ${MUSICAS_PILOTO.join(', ')}); "por_que" (1 frase: por que tende a viralizar).` : ''}
 ${nR ? `${nF ? '2' : '1'}) ${nR} ROTEIRO(S) de Reels com o que está viralizando AGORA no nicho (pesquise rápido os temas, ganchos e formatos em alta nesta semana). Para cada: "titulo"; "gancho" (texto da tela nos 2 primeiros segundos, até 8 palavras); "roteiro" (fala de 25 a 45 s: 1ª frase = gancho, frases curtas, 1 ideia, exemplo real da operação, final com pergunta ou loop); "como_gravar" (onde gravar, enquadramento, cortes: 2 a 3 dicas práticas); "legenda"; "hashtags"; "inspiracao" (o que está viralizando e serviu de base, com link quando tiver); "por_que".` : ''}
 Responda APENAS com JSON: {"frases":[{"frase":"","origem":"","legenda":"","hashtags":"","busca":"","busca2":"","musica":"","por_que":""}],"roteiros":[{"titulo":"","gancho":"","roteiro":"","como_gravar":"","legenda":"","hashtags":"","inspiracao":"","por_que":""}]}`;
     try {
@@ -19417,8 +19492,7 @@ Responda APENAS com JSON: {"frases":[{"frase":"","origem":"","legenda":"","hasht
         if (frases.length < nF) frases.push(...proprias().slice(0, nF - frases.length));
         return { frases, roteiros };
     } catch (e) {
-        const f = proprias(); if (!f.length) throw new Error('A IA não respondeu (' + e.message.slice(0, 120) + '). Cadastre frases suas no Piloto para ele não parar quando a IA falhar.');
-        return { frases: f, roteiros: [], aviso: 'A IA falhou hoje: usei as suas frases cadastradas.' };
+        return { frases: proprias(), roteiros: [], aviso: 'A IA não respondeu hoje (' + e.message.slice(0, 100) + '): usei o banco de frases do piloto.' };
     }
 }
 // filmagem: os SEUS vídeos primeiro (o menos usado); senão, o banco de vídeos reais
@@ -19440,6 +19514,9 @@ async function filmagemPiloto(dono, cfg, item, dur) {
             return { url, duracao: achou.duracao || await duracaoFfmpeg(arquivoDaUrlEst(url)), credito: achou.credito || '', nome: q };
         }
     }
+    if ((bc.pexels || bc.pixabay) && !item.__rep) { // tudo já usado ou busca sem resultado: tenta as cenas calmas padrão de novo, aceitando repetir
+        for (const q of VISUAIS_PILOTO.slice().sort(() => Math.random() - 0.5).slice(0, 4)) { const achou = await buscarVideoRealEst(bc, q, { vertical: true, dur, usados: new Set() }).catch(() => null); if (achou) { const url = await baixarMidiaRealEst(achou.url, 'mp4'); return { url, duracao: achou.duracao || await duracaoFfmpeg(arquivoDaUrlEst(url)), credito: achou.credito || '', nome: q }; } }
+    }
     if (bib.length) return filmagemPiloto(dono, Object.assign(cfg, { fonteVisual: 'auto' }), item, dur);
     throw Object.assign(new Error('Sem filmagem: envie vídeos seus na Biblioteca do Piloto ou conecte o banco de vídeos reais (Pexels/Pixabay).'), { definitivo: true });
 }
@@ -19459,8 +19536,8 @@ async function criarVideoFrasePiloto(dono, cfg, item) {
     }
     const dados = { midias: [{ id: 'v', tipo: 'video', url: src.url, nome: '🎬 ' + src.nome, duracao: sd, credito: src.credito, cenaReal: true }],
         clips,
-        textos: [{ id: 't-frase', texto: item.frase, ini: 0, dur, estilo: 'frase', x: 0.5, y: 0.22 }], audios: [], sobreposicoes: [], filtro: 'nenhum', transicao: 'corte',
-        ajustes: { brilho: 94, contraste: 103, saturacao: 104, temperatura: 0 }, extras: {}, corAuto: false, criadoPeloPiloto: true };
+        textos: [{ id: 't-frase', texto: item.frase, ini: 0, dur, estilo: 'frase', x: 0.5, y: 0.3 }], audios: [], sobreposicoes: [], filtro: 'nenhum', transicao: 'corte',
+        ajustes: { brilho: 85, contraste: 104, saturacao: 96, temperatura: 0 }, extras: {}, corAuto: false, criadoPeloPiloto: true }; // mais escuro e cinematográfico: a frase sempre se lê
     let credito = []; // Pexels/Pixabay não exigem crédito; a música CC exige (vai no fim da legenda)
     if (cfg.musica !== false) {
         const m = await musicaAutomaticaEst(item.musica || 'calmo').catch(() => null);
@@ -19632,7 +19709,7 @@ app.get('/api/admin/estudio/piloto', requireRole('admin', 'estudio'), async (req
     const roboIds = itens.map(i => i.robo_id).filter(Boolean);
     const robos = roboIds.length ? await dbAll(`SELECT id, status, quando, permalink, erro FROM robo_posts WHERE id IN (${roboIds.map(() => '?').join(',')})`, roboIds).catch(() => []) : [];
     const acomp = await dbAll(`SELECT id, tipo, legenda, midias, publicado_em, permalink, metricas, reforco, origem FROM robo_posts WHERE dono = ? AND status = 'publicado' AND tipo != 'story' AND publicado_em > ? ORDER BY publicado_em DESC LIMIT 20`, [dono, new Date(Date.now() - 14 * 86400000).toISOString()]).catch(() => []);
-    res.json({ cfg: Object.assign({}, cfg, { usadosBanco: undefined }), gerando: GERANDO_PILOTO.has(dono), ia: iaDisponivelMt(), instagram: !!(ig.userId && ig.token), banco: !!(bc.pexels || bc.pixabay),
+    res.json({ cfg: Object.assign({}, cfg, { usadosBanco: undefined }), gerando: GERANDO_PILOTO.has(dono), ia: iaDisponivelMt(), iaRecusada: !!ANTHROPIC_API_KEY && !iaDisponivelMt(), master: req.user.role === 'admin', instagram: !!(ig.userId && ig.token), banco: !!(bc.pexels || bc.pixabay),
         robo: { ativo: robo.ativo !== false, postsDia: robo.postsDia, horarios: robo.horarios && robo.horarios.length ? robo.horarios : hor.horarios, fonte: robo.horarios && robo.horarios.length ? 'voce' : hor.fonte },
         comentarios: !!inter.ativo, itens: itens.map(r => Object.assign(itemPilotoJson(r), { robo: robos.find(x => x.id === r.robo_id) || null })),
         acompanhamento: acomp.map(p => { let mi = []; try { mi = JSON.parse(p.midias || '[]'); } catch (e) {} return { id: p.id, tipo: p.tipo, titulo: (jsPiloto(p.metricas).frase || (p.legenda || '').split('\n')[0] || '').slice(0, 120), capa: (mi[0] || {}).thumb || '', publicado_em: p.publicado_em, permalink: p.permalink, metricas: jsPiloto(p.metricas), reforco: jsPiloto(p.reforco), origem: p.origem || '' }; }) });
