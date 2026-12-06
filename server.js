@@ -20376,7 +20376,7 @@ db.run(`CREATE TABLE IF NOT EXISTS fb_snapshots (dono INTEGER, dia TEXT, seguido
 ['rede TEXT'].forEach(c => { db.run(`ALTER TABLE ig_comentarios ADD COLUMN ${c}`, () => {}); db.run(`ALTER TABLE ig_dms ADD COLUMN ${c}`, () => {}); });
 const ESTADOS_FB = new Map();
 const CFG_FB_PADRAO = { espelhar: true, stories: false, comentarios: true, messenger: true };
-async function appFbCfg() { const l = await dbAll(`SELECT key, value FROM integration_settings WHERE key IN ('fb_app_id', 'fb_app_secret', 'fb_config_id')`).catch(() => []); const c = {}; l.forEach(r => { c[r.key] = r.value; }); return { id: c.fb_app_id || process.env.FACEBOOK_APP_ID || '', secret: c.fb_app_secret || process.env.FACEBOOK_APP_SECRET || '', configId: c.fb_config_id || process.env.FACEBOOK_CONFIG_ID || '' }; }
+async function appFbCfg() { const l = await dbAll(`SELECT key, value FROM integration_settings WHERE key IN ('fb_app_id', 'fb_app_secret', 'fb_config_id', 'fb_extras')`).catch(() => []); const c = {}; l.forEach(r => { c[r.key] = r.value; }); return { id: c.fb_app_id || process.env.FACEBOOK_APP_ID || '', secret: c.fb_app_secret || process.env.FACEBOOK_APP_SECRET || '', configId: c.fb_config_id || process.env.FACEBOOK_CONFIG_ID || '', extras: c.fb_extras === '1' }; }
 const redirectFb = base => String(base || '').replace(/\/$/, '') + '/api/public/facebook/retorno';
 async function lerFb(dono) {
     const ks = ['fb_page_id', 'fb_page_token', 'fb_page_nome', 'fb_pages', 'fb_cfg', 'fb_user_token'].map(k => chaveIgEst(k, dono));
@@ -20407,7 +20407,8 @@ app.get('/api/admin/estudio/facebook/login', requireRole('admin', 'estudio'), as
     u.searchParams.set('client_id', c.id); u.searchParams.set('redirect_uri', redirectFb(base)); u.searchParams.set('state', state); u.searchParams.set('response_type', 'code');
     // app de empresa (Login do Facebook para Empresas): usa o ID da configuração; senão, pede as permissões direto
     if (c.configId) u.searchParams.set('config_id', c.configId);
-    else u.searchParams.set('scope', 'pages_show_list,pages_read_engagement,pages_manage_posts,pages_manage_engagement,pages_read_user_content,pages_messaging,read_insights');
+    // só postar: as 3 permissões básicas; comentários, Messenger e números só quando o app tiver essas permissões liberadas
+    else u.searchParams.set('scope', 'pages_show_list,pages_read_engagement,pages_manage_posts' + (c.extras ? ',pages_manage_engagement,pages_read_user_content,pages_messaging,read_insights' : ''));
     res.json({ url: u.toString() });
 });
 async function carregarPaginasFb(dono, userToken) {
@@ -20562,7 +20563,7 @@ async function cicloComentariosFb(dono, cfg) {
 // ---------- rotas ----------
 app.get('/api/admin/estudio/facebook', requireRole('admin', 'estudio'), async (req, res) => {
     const dono = donoAtualEst(), fb = await lerFb(dono), app_ = await appFbCfg();
-    const base = { conectado: !!(fb.pageId && fb.token), pagina: fb.pageId ? { id: fb.pageId, nome: fb.nome } : null, paginas: fb.pages.map(p => ({ id: p.id, nome: p.nome, foto: p.foto, seguidores: p.seguidores })), cfg: fb.cfg, app: { configurado: !!(app_.id && app_.secret), appId: app_.id, configId: app_.configId, redirect: redirectFb(baseUrlPublicaDpo(req)) }, master: req.user.role === 'admin' };
+    const base = { conectado: !!(fb.pageId && fb.token), pagina: fb.pageId ? { id: fb.pageId, nome: fb.nome } : null, paginas: fb.pages.map(p => ({ id: p.id, nome: p.nome, foto: p.foto, seguidores: p.seguidores })), cfg: fb.cfg, app: { configurado: !!(app_.id && app_.secret), appId: app_.id, configId: app_.configId, extras: app_.extras, redirect: redirectFb(baseUrlPublicaDpo(req)) }, master: req.user.role === 'admin' };
     if (!base.conectado) return res.json(base);
     let numeros = null, erro = ''; try { numeros = await numerosFb(dono); } catch (e) { erro = e.message; }
     const espelhados = await dbAll(`SELECT id, tipo, legenda, publicado_em, permalink, fb_status, fb_link, fb_erro FROM robo_posts WHERE dono = ? AND status = 'publicado' AND publicado_em > ? ORDER BY publicado_em DESC LIMIT 15`, [dono, new Date(Date.now() - 14 * 86400000).toISOString()]).catch(() => []);
@@ -20601,6 +20602,7 @@ app.put('/api/admin/facebook-app', requireRole('admin'), async (req, res) => {
     if (!/^\d{6,}$/.test(id)) return res.status(400).json({ error: 'O ID do app da Meta tem só números (developers.facebook.com › seu app › Configurações › Básico).' });
     const salvar = (k, v) => new Promise(ok => db.run(`INSERT INTO integration_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [k, v], () => ok()));
     await salvar('fb_app_id', id); if (sec) await salvar('fb_app_secret', sec);
+    if ((req.body || {}).extras !== undefined) await salvar('fb_extras', req.body.extras ? '1' : '');
     const cfgId = String((req.body || {}).configId ?? '').trim(); if ((req.body || {}).configId !== undefined) { if (cfgId && !/^\d{6,}$/.test(cfgId)) return res.status(400).json({ error: 'O ID da configuração tem só números.' }); await salvar('fb_config_id', cfgId); }
     res.json({ message: 'App do Facebook salvo! ✅ Agora o botão "Entrar com Facebook" funciona.' });
 });
