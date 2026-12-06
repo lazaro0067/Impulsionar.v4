@@ -20390,7 +20390,7 @@ const salvarFb = (dono, campos) => salvarIgEst(dono, Object.fromEntries(Object.e
 async function fbApi(metodo, caminho, params, token, json) {
     const u = new URL(/^https?:/.test(caminho) ? caminho : FB_API + caminho);
     let r;
-    if (metodo === 'GET') { Object.entries(Object.assign({}, params || {}, { access_token: token })).forEach(([k, v]) => u.searchParams.set(k, v)); r = await fetch(u, { signal: AbortSignal.timeout(60000) }); }
+    if (metodo === 'GET') { Object.entries(Object.assign({}, params || {}, token ? { access_token: token } : {})).forEach(([k, v]) => u.searchParams.set(k, v)); r = await fetch(u, { signal: AbortSignal.timeout(60000) }); } // sem token vazio: o Facebook responde "unknown error"
     else if (json) { u.searchParams.set('access_token', token); r = await fetch(u, { method: metodo, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params || {}), signal: AbortSignal.timeout(120000) }); }
     else r = await fetch(u, { method: metodo, body: new URLSearchParams(Object.assign({}, params || {}, { access_token: token })), signal: AbortSignal.timeout(120000) });
     const j = await r.json().catch(() => ({}));
@@ -20425,12 +20425,14 @@ app.get('/api/public/facebook/retorno', async (req, res) => {
     if (req.query.error) return voltar(req.query.error_reason === 'user_denied' ? 'Você cancelou o login no Facebook.' : 'O Facebook recusou: ' + (req.query.error_description || req.query.error));
     try {
         const c = await appFbCfg();
-        const j1 = await fbApi('GET', '/oauth/access_token', { client_id: c.id, client_secret: c.secret, redirect_uri: redirectFb(st.base), code: String(req.query.code || '') }, '');
+        let j1;
+        try { j1 = await fbApi('GET', '/oauth/access_token', { client_id: c.id, client_secret: c.secret, redirect_uri: redirectFb(st.base), code: String(req.query.code || '').replace(/#_=_$/, '') }, ''); }
+        catch (e) { throw new Error('na troca do código (' + e.message + '). Confira a chave secreta em 🔑 Chaves e integrações e o endereço de retorno no app da Meta: ' + redirectFb(st.base)); }
         let token = j1.access_token; if (!token) throw new Error('não recebi o token');
         try { const j2 = await fbApi('GET', '/oauth/access_token', { grant_type: 'fb_exchange_token', client_id: c.id, client_secret: c.secret, fb_exchange_token: token }, ''); if (j2.access_token) token = j2.access_token; } catch (e) {} // token longo: as páginas ficam com token que não vence
-        const pages = await carregarPaginasFb(st.dono, token);
+        let pages; try { pages = await carregarPaginasFb(st.dono, token); } catch (e) { throw new Error('ao ler as suas Páginas (' + e.message + ')'); }
         if (!pages.length) return voltar('Conectei, mas não achei nenhuma Página. Na hora do login, marque a sua Página do Facebook.');
-        voltar(pages.length === 1 ? `Página "${pages[0].nome}" conectada! ✅` : `Facebook conectado! Escolha a Página na aba 📘 Facebook.`, true);
+        voltar(pages.length === 1 ? `Página "${pages[0].nome}" conectada! ✅` : `Facebook conectado! Confira a Página em 📘 Facebook › Conexão.`, true);
     } catch (e) { console.warn('Login FB:', e.message); voltar('Não consegui conectar o Facebook: ' + e.message); }
 });
 // espelha no Facebook o que o robô acabou de publicar no Instagram
