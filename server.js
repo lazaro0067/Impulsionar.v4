@@ -18715,7 +18715,7 @@ app.post('/api/admin/estudio/instagram/interacao/:cid/:acao(responder|ignorar)',
     if (!c) return res.status(404).json({ error: 'Comentário não encontrado.' });
     if (req.params.acao === 'ignorar') { db.run(`UPDATE ig_comentarios SET status = 'ignorado' WHERE id = ?`, [c.id]); return res.json({ ok: true }); }
     const txt = String((req.body || {}).resposta || c.resposta || '').trim(); if (!txt) return res.status(400).json({ error: 'Escreva a resposta.' });
-    try { await publicarRespostaIg(dono, c.id, txt); res.json({ ok: true, message: 'Resposta publicada no Instagram! ✅' }); } catch (e) { res.status(400).json({ error: 'O Instagram recusou: ' + e.message }); }
+    try { if (c.rede === 'fb') { await publicarRespostaFb(dono, c.id, txt); return res.json({ ok: true, message: 'Resposta publicada no Facebook! ✅' }); } await publicarRespostaIg(dono, c.id, txt); res.json({ ok: true, message: 'Resposta publicada no Instagram! ✅' }); } catch (e) { res.status(400).json({ error: 'O Instagram recusou: ' + e.message }); }
 });
 // evolução diária do perfil (seguidores)
 app.get('/api/admin/estudio/instagram/evolucao', requireRole('admin', 'estudio'), async (req, res) => {
@@ -19091,6 +19091,7 @@ async function publicarRoboPost(id, base) {
     await new Promise(ok => db.run(`UPDATE robo_posts SET status = 'publicado', ig_media_id = ?, permalink = ?, publicado_em = ?, erro = NULL, tentativas = 0 WHERE id = ?`, [pub.id, link, new Date().toISOString(), id], ok));
     if (p.projeto_id) db.run(`UPDATE estudio_projetos SET status = 'publicado', publicado_em = CURRENT_TIMESTAMP, ig_media_id = ?, ig_permalink = ? WHERE id = ?`, [pub.id, link, p.projeto_id]);
     avisarRobo(p.dono, '🤖 Robô publicou no Instagram', (p.legenda || '').split('\n')[0].slice(0, 90) || 'Post publicado ✅');
+    if (p.origem !== 'reforco') setTimeout(() => espelharNoFacebook(id, base).catch(e => console.warn('Espelho FB:', e.message)), 3000); // e no Facebook (quando a Página está conectada)
     return { id: pub.id, permalink: link };
 }
 async function avisarRobo(dono, title, body) {
@@ -20171,6 +20172,8 @@ async function painelGestor(dono, cfg) {
     const c7 = new Date(Date.now() - 7 * 86400000).toISOString();
     out.comentarios7 = ((await dbGet(`SELECT COUNT(*) AS n FROM ig_comentarios WHERE dono = ? AND status = 'respondido' AND respondido_em > ?`, [dono, c7]).catch(() => null)) || {}).n || 0;
     out.dms7 = ((await dbGet(`SELECT COUNT(*) AS n FROM ig_dms WHERE dono = ? AND status = 'respondido' AND respondido_em > ?`, [dono, c7]).catch(() => null)) || {}).n || 0;
+    const fbs = await dbAll(`SELECT dia, seguidores FROM fb_snapshots WHERE dono = ? ORDER BY dia`, [dono]).catch(() => []);
+    if (fbs.length) { const u = fbs[fbs.length - 1], s7 = fbs.slice(-8), bm = [...fbs].reverse().find(x => x.dia < mes + '-01') || fbs[0]; out.fb = { seguidores: u.seguidores, ganho7: s7.length >= 2 ? u.seguidores - s7[0].seguidores : null, ganhoMes: u.seguidores - bm.seguidores }; }
     out.atencao = ((await dbGet(`SELECT (SELECT COUNT(*) FROM ig_comentarios WHERE dono = ? AND status = 'atencao') + (SELECT COUNT(*) FROM ig_dms WHERE dono = ? AND status = 'atencao') AS n`, [dono, dono]).catch(() => null)) || {}).n || 0;
     return out;
 }
@@ -20186,7 +20189,7 @@ async function lerEAgirGestor(dono, manual) {
 META: +${cfg.metaSeguidores} seguidores neste mês. ${painel.ganhoMes !== undefined ? `Até agora: ${painel.ganhoMes >= 0 ? '+' : ''}${painel.ganhoMes} (dia ${painel.diaDoMes} de ${painel.diasMes}), projeção do mês: ${painel.projecao}, ritmo necessário: ${painel.ritmoNecessario}/dia.` : 'Ainda sem histórico de seguidores.'}
 ÚLTIMOS 7 DIAS: ${painel.semana ? `${painel.semana.posts} posts · média ${painel.semana.views ?? '?'} views · engajamento médio ${painel.semana.eng ?? '?'}` : 'sem dados'} | 7 DIAS ANTES: ${painel.semanaAnterior ? `${painel.semanaAnterior.posts} posts · média ${painel.semanaAnterior.views ?? '?'} views · engajamento ${painel.semanaAnterior.eng ?? '?'}` : 'sem dados'}
 HORÁRIOS QUE MAIS RENDEM (dados do perfil): ${(painel.horas || []).map(x => `${x.h}h → ${x.media} (${x.n} posts)`).join(' · ') || 'sem dados suficientes'}
-FORMATOS DO PILOTO (alcance médio em 24 h): ${(painel.formatos || []).map(f => `${f.formato}: ${f.media} (${f.n})`).join(' · ') || 'sem dados ainda'}
+${painel.fb ? `FACEBOOK (Página, recebe os mesmos posts): ${painel.fb.seguidores} seguidores · ${painel.fb.ganho7 !== null ? (painel.fb.ganho7 >= 0 ? '+' : '') + painel.fb.ganho7 + ' em 7 dias' : 'sem histórico'}\n` : ''}FORMATOS DO PILOTO (alcance médio em 24 h): ${(painel.formatos || []).map(f => `${f.formato}: ${f.media} (${f.n})`).join(' · ') || 'sem dados ainda'}
 POSTS RECENTES (do melhor para o pior):
 ${painel.postsTexto || 'sem dados'}
 CONFIGURAÇÃO ATUAL DO PILOTO: horários ${(pc.horarios || []).join(', ')} · ${pc.roteirosDia} roteiro(s)/dia · nicho: ${pc.nicho || 'liderança e operação'}
@@ -20239,6 +20242,7 @@ async function buscarDmsIg(dono, cfg) {
     return novos;
 }
 async function enviarDmIg(dono, dm, texto) {
+    if (dm.rede === 'fb') { await enviarMessengerFb(dono, dm, texto); await new Promise(ok => db.run(`UPDATE ig_dms SET status = 'respondido', resposta = ?, respondido_em = ? WHERE id = ?`, [texto, new Date().toISOString(), dm.id], () => ok())); return; }
     const ig = await lerIgEst(dono);
     await igEst('POST', `/${euIg(ig)}/messages`, { recipient: JSON.stringify({ id: dm.autor_id }), message: JSON.stringify({ text: String(texto).slice(0, 1000) }) }, ig.token);
     await new Promise(ok => db.run(`UPDATE ig_dms SET status = 'respondido', resposta = ?, respondido_em = ? WHERE id = ?`, [texto, new Date().toISOString(), dm.id], () => ok()));
@@ -20248,7 +20252,9 @@ async function cicloDmIg(dono, forcar) {
     if (RODANDO_DM.has(dono)) return { ocupado: true }; RODANDO_DM.add(dono);
     try {
         const cfg = await cfgGestor(dono); if (!cfg.dm.ativo && !forcar) return { desligado: true };
-        const novos = await buscarDmsIg(dono, cfg);
+        let novos = 0;
+        try { novos += await buscarDmsIg(dono, cfg); } catch (e) { if (!(await lerFb(dono)).pageId) throw e; }
+        try { const fb = await lerFb(dono); if (fb.pageId && fb.cfg.messenger) novos += await buscarMessengerFb(dono); } catch (e) { console.warn('Messenger:', e.message); }
         const pend = await dbAll(`SELECT * FROM ig_dms WHERE dono = ? AND status = 'novo' AND criado_em > ? ORDER BY criado_em LIMIT 20`, [dono, new Date(Date.now() - 23 * 3600000).toISOString()]).catch(() => []);
         let resp = 0, sug = 0;
         const ultimaHora = async () => ((await dbGet(`SELECT COUNT(*) AS n FROM ig_dms WHERE dono = ? AND status = 'respondido' AND respondido_em > ?`, [dono, new Date(Date.now() - 3600000).toISOString()]).catch(() => null)) || {}).n || 0;
@@ -20305,7 +20311,8 @@ app.get('/api/admin/estudio/gestor', requireRole('admin', 'estudio'), async (req
     const painel = await painelGestor(dono, cfg).catch(e => ({ erro: e.message }));
     const log = (await dbAll(`SELECT id, dia, conteudo, criado_em FROM ig_gestor_log WHERE dono = ? ORDER BY id DESC LIMIT 10`, [dono]).catch(() => [])).map(r => ({ id: r.id, dia: r.dia, criado_em: r.criado_em, ...jsPiloto(r.conteudo) }));
     const dms = await dbAll(`SELECT * FROM ig_dms WHERE dono = ? ORDER BY CASE status WHEN 'atencao' THEN 0 WHEN 'sugerido' THEN 1 WHEN 'novo' THEN 2 ELSE 3 END, criado_em DESC LIMIT 40`, [dono]).catch(() => []);
-    res.json({ cfg, painel, log, dms, ia: iaDisponivelMt(), instagram: !!(ig.userId && ig.token), status: { piloto: !!pc.ativo, pilotoAuto: pc.aprovacao === 'auto', robo: rb.ativo !== false, comentarios: !!it.ativo, comentariosAuto: it.modo === 'auto', dm: !!cfg.dm.ativo } });
+    const fbx = await lerFb(dono);
+    res.json({ cfg, painel, log, dms, ia: iaDisponivelMt(), instagram: !!(ig.userId && ig.token), facebook: fbx.pageId ? { nome: fbx.nome, espelhar: fbx.cfg.espelhar, comentarios: fbx.cfg.comentarios, messenger: fbx.cfg.messenger } : null, status: { piloto: !!pc.ativo, pilotoAuto: pc.aprovacao === 'auto', robo: rb.ativo !== false, comentarios: !!it.ativo, comentariosAuto: it.modo === 'auto', dm: !!cfg.dm.ativo } });
 });
 app.put('/api/admin/estudio/gestor/config', requireRole('admin', 'estudio'), async (req, res) => {
     const dono = donoAtualEst(), b = req.body || {}, c = await cfgGestor(dono);
@@ -20325,6 +20332,7 @@ app.post('/api/admin/estudio/gestor/ligar', requireRole('admin', 'estudio'), asy
         const p = await cfgPiloto(dono); p.ativo = true; p.aprovacao = 'auto'; if (!p.ultimoDia && horaAgoraBr() >= p.horaCriar) p.ultimoDia = diaBrRobo(Date.now()); await salvarCfgPiloto(dono, p);
         const r = await cfgRobo(dono); r.ativo = true; await salvarCfgRobo(dono, r);
         const i = await cfgInteracaoIg(dono); i.ativo = true; i.modo = 'auto'; await salvarCfgInteracaoIg(dono, i);
+        const fb = await lerFb(dono); if (fb.pageId) { fb.cfg.espelhar = true; fb.cfg.comentarios = true; fb.cfg.messenger = true; await salvarFb(dono, { fb_cfg: fb.cfg }); }
         salvarBasePublicaEst(baseUrlPublicaDpo(req));
         ALS_EST.run({ dono }, () => lerEAgirGestor(dono, true)).catch(e => console.warn('Gestor:', e.message));
     }
@@ -20344,6 +20352,235 @@ app.post('/api/admin/estudio/gestor/dms/:id/:acao(responder|ignorar)', requireRo
     const txt = String((req.body || {}).resposta || m.resposta || '').trim(); if (!txt) return res.status(400).json({ error: 'Escreva a resposta.' });
     if (Date.now() - new Date(m.criado_em) > 24 * 3600000) return res.status(400).json({ error: 'Passou de 24 h: o Instagram só deixa responder pelo app do celular.' });
     try { await enviarDmIg(dono, m, txt); res.json({ ok: true, message: 'Mensagem enviada no Direct ✅' }); } catch (e) { res.status(400).json({ error: 'O Instagram recusou: ' + e.message }); }
+});
+
+// ============================================================
+// 📘 FACEBOOK (Página): conecta pelo login oficial da Meta, espelha os posts do robô (Reels, fotos, carrossel),
+// responde comentários e Messenger com a mesma IA e as mesmas palavras-chave do Instagram, e entra no Gestor.
+// ============================================================
+const FB_API = 'https://graph.facebook.com/v21.0';
+db.run(`CREATE TABLE IF NOT EXISTS fb_snapshots (dono INTEGER, dia TEXT, seguidores INTEGER, PRIMARY KEY (dono, dia))`);
+['fb_post_id TEXT', 'fb_link TEXT', 'fb_erro TEXT', 'fb_status TEXT'].forEach(c => db.run(`ALTER TABLE robo_posts ADD COLUMN ${c}`, () => {}));
+['rede TEXT'].forEach(c => { db.run(`ALTER TABLE ig_comentarios ADD COLUMN ${c}`, () => {}); db.run(`ALTER TABLE ig_dms ADD COLUMN ${c}`, () => {}); });
+const ESTADOS_FB = new Map();
+const CFG_FB_PADRAO = { espelhar: true, stories: false, comentarios: true, messenger: true };
+async function appFbCfg() { const l = await dbAll(`SELECT key, value FROM integration_settings WHERE key IN ('fb_app_id', 'fb_app_secret')`).catch(() => []); const c = {}; l.forEach(r => { c[r.key] = r.value; }); return { id: c.fb_app_id || process.env.FACEBOOK_APP_ID || '', secret: c.fb_app_secret || process.env.FACEBOOK_APP_SECRET || '' }; }
+const redirectFb = base => String(base || '').replace(/\/$/, '') + '/api/public/facebook/retorno';
+async function lerFb(dono) {
+    const ks = ['fb_page_id', 'fb_page_token', 'fb_page_nome', 'fb_pages', 'fb_cfg', 'fb_user_token'].map(k => chaveIgEst(k, dono));
+    const l = await dbAll(`SELECT key, value FROM integration_settings WHERE key IN (${ks.map(() => '?').join(',')})`, ks).catch(() => []);
+    const v = k => (l.find(r => r.key === chaveIgEst(k, dono)) || {}).value || '';
+    let pages = []; try { pages = JSON.parse(v('fb_pages') || '[]'); } catch (e) {}
+    let cfg = {}; try { cfg = JSON.parse(v('fb_cfg') || '{}'); } catch (e) {}
+    return { pageId: v('fb_page_id'), token: v('fb_page_token'), nome: v('fb_page_nome'), pages, userToken: v('fb_user_token'), cfg: Object.assign({}, CFG_FB_PADRAO, cfg) };
+}
+const salvarFb = (dono, campos) => salvarIgEst(dono, Object.fromEntries(Object.entries(campos).map(([k, v]) => [k, typeof v === 'object' && v !== null ? JSON.stringify(v) : v])));
+async function fbApi(metodo, caminho, params, token, json) {
+    const u = new URL(/^https?:/.test(caminho) ? caminho : FB_API + caminho);
+    let r;
+    if (metodo === 'GET') { Object.entries(Object.assign({}, params || {}, { access_token: token })).forEach(([k, v]) => u.searchParams.set(k, v)); r = await fetch(u, { signal: AbortSignal.timeout(60000) }); }
+    else if (json) { u.searchParams.set('access_token', token); r = await fetch(u, { method: metodo, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params || {}), signal: AbortSignal.timeout(120000) }); }
+    else r = await fetch(u, { method: metodo, body: new URLSearchParams(Object.assign({}, params || {}, { access_token: token })), signal: AbortSignal.timeout(120000) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) throw new Error((j.error && j.error.message) || ('Facebook: erro ' + r.status));
+    return j;
+}
+// login: abre o diálogo oficial do Facebook
+app.get('/api/admin/estudio/facebook/login', requireRole('admin', 'estudio'), async (req, res) => {
+    const c = await appFbCfg(); if (!c.id || !c.secret) return res.status(400).json({ error: 'O app da Meta para o Facebook ainda não foi configurado (ID e chave secreta).', semApp: true });
+    const state = crypto.randomBytes(18).toString('hex'), base = baseUrlPublicaDpo(req);
+    ESTADOS_FB.set(state, { dono: donoAtualEst(), ate: Date.now() + 15 * 60000, base });
+    for (const [k, v] of ESTADOS_FB) if (v.ate < Date.now()) ESTADOS_FB.delete(k);
+    const u = new URL('https://www.facebook.com/v21.0/dialog/oauth');
+    u.searchParams.set('client_id', c.id); u.searchParams.set('redirect_uri', redirectFb(base)); u.searchParams.set('state', state); u.searchParams.set('response_type', 'code');
+    u.searchParams.set('scope', 'pages_show_list,pages_read_engagement,pages_manage_posts,pages_manage_engagement,pages_read_user_content,pages_messaging,read_insights');
+    res.json({ url: u.toString() });
+});
+async function carregarPaginasFb(dono, userToken) {
+    const j = await fbApi('GET', '/me/accounts', { fields: 'id,name,access_token,picture{url},followers_count,fan_count', limit: '50' }, userToken);
+    const pages = (j.data || []).map(p => ({ id: p.id, nome: p.name, token: p.access_token, foto: ((p.picture || {}).data || {}).url || '', seguidores: p.followers_count ?? p.fan_count ?? null }));
+    await salvarFb(dono, { fb_pages: pages, fb_user_token: userToken });
+    if (pages.length === 1 || (pages.length && !(await lerFb(dono)).pageId)) await salvarFb(dono, { fb_page_id: pages[0].id, fb_page_token: pages[0].token, fb_page_nome: pages[0].nome });
+    return pages;
+}
+app.get('/api/public/facebook/retorno', async (req, res) => {
+    const st = ESTADOS_FB.get(String(req.query.state || '')); ESTADOS_FB.delete(String(req.query.state || ''));
+    const voltar = (msg, ok) => res.redirect(`/#facebook=${ok ? 'ok' : 'erro'}&msg=${encodeURIComponent(msg)}`);
+    if (!st || st.ate < Date.now()) return voltar('O login demorou demais ou o link expirou. Tente de novo.');
+    if (req.query.error) return voltar(req.query.error_reason === 'user_denied' ? 'Você cancelou o login no Facebook.' : 'O Facebook recusou: ' + (req.query.error_description || req.query.error));
+    try {
+        const c = await appFbCfg();
+        const j1 = await fbApi('GET', '/oauth/access_token', { client_id: c.id, client_secret: c.secret, redirect_uri: redirectFb(st.base), code: String(req.query.code || '') }, '');
+        let token = j1.access_token; if (!token) throw new Error('não recebi o token');
+        try { const j2 = await fbApi('GET', '/oauth/access_token', { grant_type: 'fb_exchange_token', client_id: c.id, client_secret: c.secret, fb_exchange_token: token }, ''); if (j2.access_token) token = j2.access_token; } catch (e) {} // token longo: as páginas ficam com token que não vence
+        const pages = await carregarPaginasFb(st.dono, token);
+        if (!pages.length) return voltar('Conectei, mas não achei nenhuma Página. Na hora do login, marque a sua Página do Facebook.');
+        voltar(pages.length === 1 ? `Página "${pages[0].nome}" conectada! ✅` : `Facebook conectado! Escolha a Página na aba 📘 Facebook.`, true);
+    } catch (e) { console.warn('Login FB:', e.message); voltar('Não consegui conectar o Facebook: ' + e.message); }
+});
+// espelha no Facebook o que o robô acabou de publicar no Instagram
+async function espelharNoFacebook(postId, base) {
+    const p = await dbGet(`SELECT * FROM robo_posts WHERE id = ?`, [postId]).catch(() => null); if (!p) return;
+    const fb = await lerFb(p.dono); if (!fb.pageId || !fb.token || !fb.cfg.espelhar) return;
+    if (p.tipo === 'story' && !fb.cfg.stories) return;
+    let midias = []; try { midias = JSON.parse(p.midias || '[]'); } catch (e) {}
+    if (!midias.length) return;
+    base = String(base || await baseRobo()).replace(/\/$/, '');
+    const texto = [p.legenda || '', p.hashtags || ''].filter(Boolean).join('\n\n').slice(0, 5000);
+    const url = async (m, uso) => base + await prepararMidiaRobo(m, uso);
+    db.run(`UPDATE robo_posts SET fb_status = 'publicando', fb_erro = NULL WHERE id = ?`, [postId]);
+    try {
+        let id = '', link = '';
+        if (p.tipo === 'carrossel') {
+            const fotos = []; for (const m of midias.slice(0, 10)) { if (ehVideoRobo(m)) continue; const r = await fbApi('POST', `/${fb.pageId}/photos`, { url: await url(m, 'carrossel'), published: 'false' }, fb.token); fotos.push({ media_fbid: r.id }); }
+            if (!fotos.length) throw new Error('o carrossel não tem fotos (vídeos em carrossel não são aceitos no Facebook).');
+            const prm = { message: texto }; fotos.forEach((f, i) => { prm[`attached_media[${i}]`] = JSON.stringify(f); });
+            id = (await fbApi('POST', `/${fb.pageId}/feed`, prm, fb.token)).id;
+        } else if (p.tipo === 'story') {
+            const m = midias[0], u = await url(m, 'story');
+            if (ehVideoRobo(m)) { const ini = await fbApi('POST', `/${fb.pageId}/video_stories`, { upload_phase: 'start' }, fb.token); await fetch(ini.upload_url, { method: 'POST', headers: { Authorization: 'OAuth ' + fb.token, file_url: u } }); id = (await fbApi('POST', `/${fb.pageId}/video_stories`, { upload_phase: 'finish', video_id: ini.video_id }, fb.token)).post_id || ini.video_id; }
+            else { const ph = await fbApi('POST', `/${fb.pageId}/photos`, { url: u, published: 'false' }, fb.token); id = (await fbApi('POST', `/${fb.pageId}/photo_stories`, { photo_id: ph.id }, fb.token)).post_id || ph.id; }
+        } else {
+            const m = midias[0];
+            if (ehVideoRobo(m)) {
+                const u = await url(m, 'reels');
+                try { // Reels da Página (vertical): início → envio pelo link → publicar
+                    const ini = await fbApi('POST', `/${fb.pageId}/video_reels`, { upload_phase: 'start' }, fb.token);
+                    const up = await fetch(ini.upload_url || `https://rupload.facebook.com/video-upload/v21.0/${ini.video_id}`, { method: 'POST', headers: { Authorization: 'OAuth ' + fb.token, file_url: u } });
+                    if (!up.ok) throw new Error('envio do vídeo ' + up.status);
+                    await fbApi('POST', `/${fb.pageId}/video_reels`, { upload_phase: 'finish', video_id: ini.video_id, video_state: 'PUBLISHED', description: texto }, fb.token);
+                    id = ini.video_id; link = `https://www.facebook.com/reel/${ini.video_id}`;
+                } catch (e) { // sem Reels liberado: posta como vídeo normal da Página
+                    const r = await fbApi('POST', `/${fb.pageId}/videos`, { file_url: u, description: texto }, fb.token); id = r.id; link = `https://www.facebook.com/${fb.pageId}/videos/${r.id}`;
+                }
+            } else { const r = await fbApi('POST', `/${fb.pageId}/photos`, { url: await url(m, 'foto'), caption: texto }, fb.token); id = r.post_id || r.id; }
+        }
+        if (!link && id) { try { link = (await fbApi('GET', '/' + id, { fields: 'permalink_url' }, fb.token)).permalink_url || ''; } catch (e) {} }
+        db.run(`UPDATE robo_posts SET fb_status = 'publicado', fb_post_id = ?, fb_link = ?, fb_erro = NULL WHERE id = ?`, [id, link, postId]);
+    } catch (e) {
+        db.run(`UPDATE robo_posts SET fb_status = 'erro', fb_erro = ? WHERE id = ?`, [e.message.slice(0, 300), postId]);
+        avisarRobo(p.dono, '⚠️ Facebook não recebeu o post', e.message.slice(0, 110));
+    }
+}
+// ---------- comentários da Página (mesma IA e mesmo tom dos comentários do Instagram) ----------
+async function buscarComentariosFb(dono) {
+    const fb = await lerFb(dono); if (!fb.pageId || !fb.token) return 0;
+    const desde = Math.floor((Date.now() - 14 * 86400000) / 1000);
+    const posts = (await fbApi('GET', `/${fb.pageId}/feed`, { fields: 'id,message,created_time,permalink_url,comments.limit(30){id,message,created_time,from,comments.limit(10){from}}', since: String(desde), limit: '15' }, fb.token)).data || [];
+    let novos = 0;
+    for (const m of posts) for (const c of ((m.comments || {}).data || [])) {
+        if (!c.id || !c.from || String(c.from.id) === String(fb.pageId)) continue;
+        const jaRespondi = (((c.comments || {}).data) || []).some(r => r.from && String(r.from.id) === String(fb.pageId));
+        const ok = await new Promise(r => db.run(`INSERT OR IGNORE INTO ig_comentarios (id, dono, media_id, media_legenda, media_link, autor, texto, criado_em, status, rede) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'fb')`,
+            ['fb_' + c.id, dono, m.id, String(m.message || '').slice(0, 400), m.permalink_url || '', (c.from.name || 'pessoa'), String(c.message || '').slice(0, 1000), c.created_time || '', jaRespondi ? 'respondido' : 'novo'], function () { r(this.changes > 0); }));
+        if (ok && !jaRespondi) novos++;
+    }
+    return novos;
+}
+async function publicarRespostaFb(dono, cid, texto) {
+    const fb = await lerFb(dono);
+    const j = await fbApi('POST', `/${String(cid).replace(/^fb_/, '')}/comments`, { message: String(texto).slice(0, 2000) }, fb.token);
+    await new Promise(ok => db.run(`UPDATE ig_comentarios SET status = 'respondido', resposta = ?, resposta_id = ?, respondido_em = ? WHERE id = ? AND dono = ?`, [texto, j.id || '', new Date().toISOString(), cid, dono], ok));
+}
+// ---------- Messenger (mesmas palavras-chave e IA do Direct) ----------
+async function buscarMessengerFb(dono) {
+    const fb = await lerFb(dono); if (!fb.pageId || !fb.token) return 0;
+    const convs = (await fbApi('GET', `/${fb.pageId}/conversations`, { platform: 'messenger', fields: 'id,updated_time,messages.limit(5){id,created_time,from,message}', limit: '20' }, fb.token)).data || [];
+    let novos = 0;
+    for (const c of convs) {
+        const u = ((c.messages || {}).data || [])[0]; if (!u || !u.from || String(u.from.id) === String(fb.pageId)) continue;
+        if (Date.now() - new Date(u.created_time) > 23 * 3600000) continue;
+        const ok = await new Promise(r => db.run(`INSERT OR IGNORE INTO ig_dms (id, dono, conversa, autor_id, autor, texto, criado_em, status, rede) VALUES (?, ?, ?, ?, ?, ?, ?, 'novo', 'fb')`, ['fb_' + u.id, dono, c.id, u.from.id, u.from.name || '', String(u.message || '').slice(0, 1000), u.created_time], function () { r(this.changes > 0); }));
+        if (ok) novos++;
+    }
+    return novos;
+}
+async function enviarMessengerFb(dono, dm, texto) {
+    const fb = await lerFb(dono);
+    await fbApi('POST', `/${fb.pageId}/messages`, { recipient: { id: dm.autor_id }, message: { text: String(texto).slice(0, 1900) }, messaging_type: 'RESPONSE' }, fb.token, true);
+}
+// números da Página (seguidores, alcance) e foto diária para a evolução
+async function numerosFb(dono) {
+    const fb = await lerFb(dono); if (!fb.pageId || !fb.token) throw new Error('Conecte a Página do Facebook.');
+    const p = await fbApi('GET', '/' + fb.pageId, { fields: 'name,followers_count,fan_count,picture{url},link' }, fb.token);
+    const ins = {};
+    for (const m of ['page_impressions_unique', 'page_post_engagements', 'page_views_total', 'page_daily_follows_unique']) {
+        try { const j = await fbApi('GET', `/${fb.pageId}/insights`, { metric: m, period: 'days_28' }, fb.token); const d = (j.data || [])[0]; const vs = d && d.values || []; if (vs.length) ins[m] = vs[vs.length - 1].value; } catch (e) {}
+    }
+    let posts = [];
+    try { posts = ((await fbApi('GET', `/${fb.pageId}/posts`, { fields: 'id,message,created_time,permalink_url,full_picture,shares,reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0)', limit: '12' }, fb.token)).data || []).map(x => ({ id: x.id, texto: String(x.message || '').slice(0, 200), data: x.created_time, link: x.permalink_url, capa: x.full_picture || '', reacoes: ((x.reactions || {}).summary || {}).total_count || 0, comentarios: ((x.comments || {}).summary || {}).total_count || 0, compartilhamentos: (x.shares || {}).count || 0 })); } catch (e) {}
+    const seg = p.followers_count ?? p.fan_count ?? null;
+    if (seg !== null) db.run(`INSERT INTO fb_snapshots (dono, dia, seguidores) VALUES (?, ?, ?) ON CONFLICT(dono, dia) DO UPDATE SET seguidores = excluded.seguidores`, [dono, diaBrRobo(Date.now()), seg]);
+    return { nome: p.name, foto: ((p.picture || {}).data || {}).url || '', link: p.link || '', seguidores: seg, alcance28: ins.page_impressions_unique ?? null, engajamento28: ins.page_post_engagements ?? null, visitas28: ins.page_views_total ?? null, novos28: ins.page_daily_follows_unique ?? null, posts };
+}
+async function donosFb() { const l = await dbAll(`SELECT key FROM integration_settings WHERE key LIKE 'fb_page_token%' AND value != ''`).catch(() => []); return l.map(r => Number(r.key.split(':')[1] || 0)); }
+// ciclo: comentários e Messenger a cada 5 min (quando ligados); foto dos seguidores a cada 6 h
+setInterval(async () => {
+    for (const dono of await donosFb()) {
+        const fb = await lerFb(dono), it = await cfgInteracaoIg(dono);
+        if (fb.cfg.comentarios && it.ativo) await ALS_EST.run({ dono }, () => cicloComentariosFb(dono, it)).catch(e => console.warn('Comentários FB:', e.message));
+    }
+}, 5 * 60 * 1000);
+setInterval(async () => { for (const d of await donosFb()) await numerosFb(d).catch(() => {}); }, 6 * 3600 * 1000);
+async function cicloComentariosFb(dono, cfg) {
+    const novos = await buscarComentariosFb(dono);
+    const pend = await dbAll(`SELECT * FROM ig_comentarios WHERE dono = ? AND rede = 'fb' AND status = 'novo' AND criado_em > ? ORDER BY criado_em LIMIT 20`, [dono, new Date(Date.now() - 7 * 86400000).toISOString()]).catch(() => []);
+    if (!pend.length || !iaDisponivelMt()) return { novos };
+    await consumirEst('ia', 1);
+    const sug = await sugerirRespostasIg(dono, cfg, pend); let resp = 0;
+    for (const s of sug) {
+        const c = pend.find(x => x.id === String(s.id)); if (!c) continue;
+        const acao = ['responder', 'atencao', 'ignorar'].includes(s.acao) ? s.acao : 'atencao', txt = String(s.resposta || '').trim();
+        if (acao === 'ignorar') { db.run(`UPDATE ig_comentarios SET status = 'ignorado', motivo = ? WHERE id = ?`, [s.motivo || 'spam', c.id]); continue; }
+        if (acao === 'atencao' || !txt) { db.run(`UPDATE ig_comentarios SET status = 'atencao', resposta = ?, motivo = ? WHERE id = ?`, [txt, s.motivo || 'revisar', c.id]); continue; }
+        if (cfg.modo === 'auto') { try { await publicarRespostaFb(dono, c.id, txt); resp++; await new Promise(z => setTimeout(z, 3000 + Math.random() * 6000)); } catch (e) { db.run(`UPDATE ig_comentarios SET status = 'sugerido', resposta = ?, motivo = ? WHERE id = ?`, [txt, 'erro: ' + e.message.slice(0, 100), c.id]); } }
+        else db.run(`UPDATE ig_comentarios SET status = 'sugerido', resposta = ?, motivo = ? WHERE id = ?`, [txt, s.motivo || '', c.id]);
+    }
+    return { novos, respondidos: resp };
+}
+// ---------- rotas ----------
+app.get('/api/admin/estudio/facebook', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(), fb = await lerFb(dono), app_ = await appFbCfg();
+    const base = { conectado: !!(fb.pageId && fb.token), pagina: fb.pageId ? { id: fb.pageId, nome: fb.nome } : null, paginas: fb.pages.map(p => ({ id: p.id, nome: p.nome, foto: p.foto, seguidores: p.seguidores })), cfg: fb.cfg, app: { configurado: !!(app_.id && app_.secret), appId: app_.id, redirect: redirectFb(baseUrlPublicaDpo(req)) }, master: req.user.role === 'admin' };
+    if (!base.conectado) return res.json(base);
+    let numeros = null, erro = ''; try { numeros = await numerosFb(dono); } catch (e) { erro = e.message; }
+    const espelhados = await dbAll(`SELECT id, tipo, legenda, publicado_em, permalink, fb_status, fb_link, fb_erro FROM robo_posts WHERE dono = ? AND status = 'publicado' AND publicado_em > ? ORDER BY publicado_em DESC LIMIT 15`, [dono, new Date(Date.now() - 14 * 86400000).toISOString()]).catch(() => []);
+    const evol = await dbAll(`SELECT dia, seguidores FROM fb_snapshots WHERE dono = ? ORDER BY dia DESC LIMIT 30`, [dono]).catch(() => []);
+    const coment = await dbAll(`SELECT id, autor, texto, status, resposta, media_link, criado_em FROM ig_comentarios WHERE dono = ? AND rede = 'fb' ORDER BY criado_em DESC LIMIT 15`, [dono]).catch(() => []);
+    res.json(Object.assign(base, { numeros, erro, espelhados: espelhados.map(e => ({ ...e, legenda: String(e.legenda || '').split('\n')[0].slice(0, 90) })), evolucao: evol.reverse(), comentarios: coment }));
+});
+app.put('/api/admin/estudio/facebook/config', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(), b = req.body || {}, fb = await lerFb(dono), c = fb.cfg;
+    ['espelhar', 'stories', 'comentarios', 'messenger'].forEach(k => { if (b[k] !== undefined) c[k] = !!b[k]; });
+    if (b.pagina) { const p = fb.pages.find(x => x.id === String(b.pagina)); if (!p) return res.status(400).json({ error: 'Página não encontrada. Entre com o Facebook de novo.' }); await salvarFb(dono, { fb_page_id: p.id, fb_page_token: p.token, fb_page_nome: p.nome }); }
+    await salvarFb(dono, { fb_cfg: c });
+    res.json({ cfg: c, message: b.pagina ? '📘 Página escolhida.' : '💾 Facebook salvo.' });
+});
+app.post('/api/admin/estudio/facebook/desconectar', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(); await salvarFb(dono, { fb_page_id: '', fb_page_token: '', fb_page_nome: '', fb_pages: [], fb_user_token: '' }); res.json({ message: 'Facebook desconectado.' });
+});
+app.post('/api/admin/estudio/facebook/paginas', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(), fb = await lerFb(dono); if (!fb.userToken) return res.status(400).json({ error: 'Entre com o Facebook de novo.' });
+    try { const l = await carregarPaginasFb(dono, fb.userToken); res.json({ message: `${l.length} página(s) encontrada(s).` }); } catch (e) { res.status(400).json({ error: e.message }); }
+});
+app.post('/api/admin/estudio/facebook/espelhar/:id', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(), p = await dbGet(`SELECT id, status FROM robo_posts WHERE id = ? AND dono = ?`, [req.params.id, dono]).catch(() => null);
+    if (!p || p.status !== 'publicado') return res.status(400).json({ error: 'Só posts já publicados no Instagram.' });
+    salvarBasePublicaEst(baseUrlPublicaDpo(req));
+    res.json({ message: '📘 Enviando para o Facebook…' }); espelharNoFacebook(p.id, baseUrlPublicaDpo(req)).catch(() => {});
+});
+app.post('/api/admin/estudio/facebook/verificar', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst();
+    try { const it = await cfgInteracaoIg(dono); const r = await ALS_EST.run({ dono }, () => cicloComentariosFb(dono, Object.assign({}, it, { modo: it.ativo ? it.modo : 'aprovar' }))); res.json({ message: `${r.novos || 0} comentário(s) novo(s) no Facebook${r.respondidos ? ' · ' + r.respondidos + ' respondido(s)' : ''}.` }); }
+    catch (e) { res.status(400).json({ error: e.message }); }
+});
+app.get('/api/admin/facebook-app', requireRole('admin'), async (req, res) => { const c = await appFbCfg(); res.json({ appId: c.id, temSecret: !!c.secret, redirect: redirectFb(baseUrlPublicaDpo(req)) }); });
+app.put('/api/admin/facebook-app', requireRole('admin'), async (req, res) => {
+    const id = String((req.body || {}).appId || '').trim(), sec = String((req.body || {}).appSecret || '').trim();
+    if (!/^\d{6,}$/.test(id)) return res.status(400).json({ error: 'O ID do app da Meta tem só números (developers.facebook.com › seu app › Configurações › Básico).' });
+    const salvar = (k, v) => new Promise(ok => db.run(`INSERT INTO integration_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [k, v], () => ok()));
+    await salvar('fb_app_id', id); if (sec) await salvar('fb_app_secret', sec);
+    res.json({ message: 'App do Facebook salvo! ✅ Agora o botão "Entrar com Facebook" funciona.' });
 });
 
 // cabeçalho da Central do Instagram: foto, @, números e bio (1 chamada, guardado por 10 min)
