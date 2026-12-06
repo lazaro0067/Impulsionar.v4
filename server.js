@@ -17162,7 +17162,7 @@ app.get('/api/admin/chaves', requireRole('admin'), async (req, res) => {
         transcricao: { ok: !!tr.chave, preview: pv(tr.chave), provedor: tr.provedor || '' },
         openai: { ok: !!voz.openai, preview: pv(voz.openai) }, elevenlabs: { ok: !!voz.elevenlabs, preview: pv(voz.elevenlabs) },
         jamendo: { ok: !!mus.jamendo, preview: pv(mus.jamendo) }, pexels: { ok: !!br.pexels, preview: pv(br.pexels) }, pixabay: { ok: !!br.pixabay, preview: pv(br.pixabay) },
-        did: { ok: !!did, preview: pv(did) }, instagram: { ok: !!(igApp.id && igApp.secret), appId: igApp.id || '', redirect: redirectIg(baseUrlPublicaDpo(req)) }
+        did: { ok: !!did, preview: pv(did) }, instagram: { ok: !!(igApp.id && igApp.secret), appId: igApp.id || '', redirect: redirectIg(baseUrlPublicaDpo(req)) }, facebook: await appFbCfg().then(f => ({ ok: !!(f.id && f.secret), appId: f.id || '', configId: f.configId || '', extras: f.extras, redirect: redirectFb(baseUrlPublicaDpo(req)) })).catch(() => ({ ok: false }))
     });
 });
 app.put('/api/admin/chaves/anthropic', requireRole('admin'), async (req, res) => {
@@ -20566,7 +20566,7 @@ app.get('/api/admin/estudio/facebook', requireRole('admin', 'estudio'), async (r
     const base = { conectado: !!(fb.pageId && fb.token), pagina: fb.pageId ? { id: fb.pageId, nome: fb.nome } : null, paginas: fb.pages.map(p => ({ id: p.id, nome: p.nome, foto: p.foto, seguidores: p.seguidores })), cfg: fb.cfg, app: { configurado: !!(app_.id && app_.secret), appId: app_.id, configId: app_.configId, extras: app_.extras, redirect: redirectFb(baseUrlPublicaDpo(req)) }, master: req.user.role === 'admin' };
     if (!base.conectado) return res.json(base);
     let numeros = null, erro = ''; try { numeros = await numerosFb(dono); } catch (e) { erro = e.message; }
-    const espelhados = await dbAll(`SELECT id, tipo, legenda, publicado_em, permalink, fb_status, fb_link, fb_erro FROM robo_posts WHERE dono = ? AND status = 'publicado' AND publicado_em > ? ORDER BY publicado_em DESC LIMIT 15`, [dono, new Date(Date.now() - 14 * 86400000).toISOString()]).catch(() => []);
+    const espelhados = await dbAll(`SELECT id, tipo, legenda, publicado_em, permalink, fb_status, fb_link, fb_erro, destino FROM robo_posts WHERE dono = ? AND status = 'publicado' AND publicado_em > ? ORDER BY publicado_em DESC LIMIT 15`, [dono, new Date(Date.now() - 14 * 86400000).toISOString()]).catch(() => []);
     const evol = await dbAll(`SELECT dia, seguidores FROM fb_snapshots WHERE dono = ? ORDER BY dia DESC LIMIT 30`, [dono]).catch(() => []);
     const coment = await dbAll(`SELECT id, autor, texto, status, resposta, media_link, criado_em FROM ig_comentarios WHERE dono = ? AND rede = 'fb' ORDER BY criado_em DESC LIMIT 15`, [dono]).catch(() => []);
     res.json(Object.assign(base, { numeros, erro, espelhados: espelhados.map(e => ({ ...e, legenda: String(e.legenda || '').split('\n')[0].slice(0, 90) })), evolucao: evol.reverse(), comentarios: coment }));

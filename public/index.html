@@ -1875,6 +1875,7 @@
   .ges-regra { display:grid; grid-template-columns:140px 1fr auto; gap:6px; margin:6px 0; align-items:start; } .ges-regra input, .ges-regra textarea { font:inherit; font-size:13.5px; border:1px solid #cbd5e1; border-radius:8px; padding:7px 9px; width:100%; box-sizing:border-box; } .ges-regra input { font-weight:800; text-transform:uppercase; } .ges-regra button { width:auto; margin:0; } @media (max-width:600px) { .ges-regra { grid-template-columns:1fr; } }
   .ges-dm { border-top:1px solid #f1f5f9; padding:9px 0; font-size:13.5px; } .ges-dm p { margin:3px 0 6px; } .ges-dm small { color:#64748b; } .ges-dm textarea { width:100%; box-sizing:border-box; font:inherit; font-size:13.5px; border:1px solid #cbd5e1; border-radius:8px; padding:7px 9px; margin-bottom:6px; } .ges-dm.atencao { background:#fff7ed; padding:9px; border-radius:10px; }
   .ges-log summary { cursor:pointer; font-size:13.5px; padding:6px 0; } .ges-log p { font-size:13.5px; color:#334155; }
+  .fb-foto { background:#1877f2 !important; } .fb-foto span { color:#fff; font:900 40px/1 Arial; } .fb-off { opacity:.55; }
   .fb-hero h2 { margin:0 0 6px; } .fb-hero p { color:#475569; line-height:1.55; } .fb-btn { width:auto !important; background:#1877f2 !important; color:#fff !important; border:none; border-radius:10px; padding:11px 18px; font-weight:800; font-size:15px; cursor:pointer; }
   .fb-red { display:flex; gap:8px; align-items:center; flex-wrap:wrap; background:#f1f5f9; border-radius:10px; padding:8px 10px; margin-bottom:10px; } .fb-red code { font-size:12.5px; word-break:break-all; flex:1; } .fb-red button { width:auto; margin:0; }
   .fb-topo { display:flex; gap:14px; align-items:center; } .fb-topo img, .fb-logo { width:58px; height:58px; border-radius:50%; object-fit:cover; flex:0 0 58px; } .fb-logo { background:#1877f2; color:#fff; font:900 34px/58px Arial; text-align:center; } .fb-topo h2 { margin:0 0 4px; font-size:19px; } .fb-topo select { width:auto; font:inherit; font-size:12.5px; border:1px solid #cbd5e1; border-radius:8px; padding:2px 6px; }
@@ -2640,7 +2641,8 @@ function sair(silencioso) {
 const MENU_POR_PERFIL = {
   admin: [
     ['dashboard', 'Dashboard'], ['agenda', '📅 Minha Agenda'], ['minhasTarefas', '✅ Minhas Tarefas'], ['meuPerfilImpulsionar', 'Meu Perfil'], ['agenteRelatorios', '🤖 Agente de Relatórios'],
-    { group: '📸 Instagram', items: [['igVisao', '🏠 Visão geral'], ['igGestor', '🧠 Gestor'], ['igFacebook', '📘 Facebook'], ['igPiloto', '🚀 Piloto automático'], ['igCriar', '✨ Criar post com IA'], ['roboInstagram', '🤖 Robô & agenda'], ['igVirais', '🔥 Virais do nicho'], ['igComentarios', '💬 Comentários'], ['igEstrategia', '📈 Estratégia'], ['igConexao', '⚙️ Conexão']] },
+    { group: '📸 Instagram', items: [['igVisao', '🏠 Visão geral'], ['igGestor', '🧠 Gestor'], ['igPiloto', '🚀 Piloto automático'], ['igCriar', '✨ Criar post com IA'], ['roboInstagram', '🤖 Robô & agenda'], ['igVirais', '🔥 Virais do nicho'], ['igComentarios', '💬 Comentários'], ['igEstrategia', '📈 Estratégia'], ['igConexao', '⚙️ Conexão']] },
+    { group: '📘 Facebook', items: [['fbVisao', '🏠 Visão geral'], ['fbPublicar', '🤖 Publicar & agenda'], ['fbAutomacao', '⚙️ Automação'], ['fbConexao', '🔗 Conexão']] },
     { group: 'Empresas & Consultoria', items: [
         ['consulting', 'Consultoria'], ['companies', 'Empresas']
     ]},
@@ -2752,7 +2754,7 @@ const MENU_POR_PERFIL = {
     ['contracts', 'Meus Contratos']
   ],
   estudio: [
-    ['estudioVideo', 'Estúdio de Vídeo'], ['igVisao', '📸 Instagram']
+    ['estudioVideo', 'Estúdio de Vídeo'], ['igVisao', '📸 Instagram'], ['fbVisao', '📘 Facebook']
   ],
   candidate: [
     ['portalPerfil', 'Meu Currículo'], ['portalVagas', 'Vagas Disponíveis'], ['portalCandidaturas', 'Minhas Candidaturas'], ['discTeste', 'Teste de Perfil DISC'],
@@ -3030,7 +3032,7 @@ function irPara(aba, semHistorico) {
     contracts: renderContracts, planosEmpresa: renderPlanosEmpresa, portalMensagens: renderPortalMensagens,
     meuPerfilImpulsionar: renderMeuPerfilImpulsionar, automacao: renderAutomacao, assistenteIA: renderAssistenteIA,
     pipelineDesenvolvimento: renderPipelineDesenvolvimento, metasConsolidado: renderMetasConsolidado,
-    roboInstagram: () => renderIg('robo'), igVisao: () => renderIg('visao'), igGestor: () => renderIg('gestor'), igFacebook: () => renderIg('facebook'), igPiloto: () => renderIg('piloto'), igCriar: () => renderIg('criar'), igVirais: () => renderIg('virais'), igComentarios: () => renderIg('comentarios'), igEstrategia: () => renderIg('estrategia'), igConexao: () => renderIg('conexao'), chavesIntegracoes: renderChavesIntegracoes, mentoriaNegocio: () => { MTN.modo = 'do-chao'; return renderMentoriaNegocio(); }, mentoriaProgramas: () => { MTN.modo = 'comunicacao-impacto'; MTN.abaP = 'programa'; return renderMentoriaNegocio(); }, agenda: renderAgenda, minhasTarefas: renderMinhasTarefas,
+    roboInstagram: () => renderIg('robo'), igVisao: () => renderIg('visao'), igGestor: () => renderIg('gestor'), igFacebook: () => renderFb('visao'), fbVisao: () => renderFb('visao'), fbPublicar: () => renderFb('publicar'), fbAutomacao: () => renderFb('automacao'), fbConexao: () => renderFb('conexao'), igPiloto: () => renderIg('piloto'), igCriar: () => renderIg('criar'), igVirais: () => renderIg('virais'), igComentarios: () => renderIg('comentarios'), igEstrategia: () => renderIg('estrategia'), igConexao: () => renderIg('conexao'), chavesIntegracoes: renderChavesIntegracoes, mentoriaNegocio: () => { MTN.modo = 'do-chao'; return renderMentoriaNegocio(); }, mentoriaProgramas: () => { MTN.modo = 'comunicacao-impacto'; MTN.abaP = 'programa'; return renderMentoriaNegocio(); }, agenda: renderAgenda, minhasTarefas: renderMinhasTarefas,
     dpoPrecos: renderDpoPrecos, dpoAgenda: renderDpoAgenda, dpoHome: renderDpoHome, dpoConsultores: renderDpoConsultores, chamados: renderChamados, dpoAcompanhamentos: renderDpoAcompanhamentosMaster, materialDpo: renderMaterialDpoMaster, ministrarTreinamento: renderMinistrarTreinamento, traineePrograma: renderTrainee, agenteRelatorios: renderAgenteRelatorios, estudioVideo: () => renderEstudioVideo('projetos'), estudioAcessos: () => renderEstudioVideo('acessos'), estudioAgente: () => renderEstudioVideo('agente'), estudioAgenda: () => renderEstudioVideo('agenda'),
     discTeste: renderDiscTeste, discTesteMaster: renderDiscTesteMaster, acessosCandidatos: renderAcessosCandidatos, creditosVagas: renderCreditosVagas
   };
@@ -16126,6 +16128,10 @@ async function renderChavesIntegracoes() {
       <div class="ch-card ${st.instagram.ok ? 'ok' : ''}"><div class="ch-cab"><span class="ch-ico">📸</span><div><b>App do Instagram (Meta)</b><small>Entrar com Instagram, postar e agendar, ler o perfil e responder comentários.</small></div><span class="ch-st">${st.instagram.ok ? '✅ conectado' : '⚪ não conectado'}</span></div>
         <details ${st.instagram.ok ? '' : 'open'}><summary>Como pegar</summary><ol><li><a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">developers.facebook.com › Meus apps</a> › app <b>Impulsionar v4</b> › <b>Casos de uso</b> › API do Instagram com login do Instagram</li><li>Em <b>URIs de redirecionamento OAuth</b> cole: <code>${escapeHtml(st.instagram.redirect)}</code></li><li>Copie o <b>ID do app do Instagram</b> e a <b>Chave secreta do app do Instagram</b></li></ol></details>
         <div class="ch-linha"><input id="ch-ig-id" placeholder="ID do app do Instagram (só números)" value="${escapeHtml(st.instagram.appId || '')}"><input type="password" id="ch-ig-sec" placeholder="Chave secreta do app" autocomplete="off"><button class="btn-primario btn-sm" style="width:auto;" onclick="chSalvarIg()">💾 Salvar</button></div></div>
+      <div class="ch-card ${st.facebook && st.facebook.ok ? 'ok' : ''}"><div class="ch-cab"><span class="ch-ico">📘</span><div><b>App do Facebook (Meta)</b><small>Entrar com o Facebook, publicar e agendar na Página, números da Página (e, com as permissões extras, comentários e Messenger).</small></div><span class="ch-st">${st.facebook && st.facebook.ok ? '✅ configurado' : '⚪ não configurado'}</span></div>
+        <details ${st.facebook && st.facebook.ok ? '' : 'open'}><summary>Como pegar</summary><ol><li><a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">developers.facebook.com › Meus apps</a> › app <b>Impulsionar v4</b> › Casos de uso › <b>Gerenciar tudo na sua Página</b>: deixe <b>pages_show_list</b>, <b>pages_read_engagement</b> e <b>pages_manage_posts</b> como "Pronto para teste"</li><li>Em <b>Login do Facebook › Configurações › URIs de redirecionamento do OAuth válidos</b> cole: <code>${escapeHtml((st.facebook || {}).redirect || '')}</code></li><li>Em <b>Configurações do app › Básico</b> copie o <b>ID do app</b> e a <b>Chave secreta</b></li><li>ID da configuração: deixe vazio (só se o app pedir Login para Empresas)</li></ol></details>
+        <div class="ch-linha"><input id="ch-fb-id" placeholder="ID do app (só números)" value="${escapeHtml((st.facebook || {}).appId || '')}"><input type="password" id="ch-fb-sec" placeholder="${st.facebook && st.facebook.ok ? '•••••• (já salva)' : 'Chave secreta do app'}" autocomplete="off"><input id="ch-fb-cfg" placeholder="ID da configuração (opcional)" value="${escapeHtml((st.facebook || {}).configId || '')}"><button class="btn-primario btn-sm" style="width:auto;" onclick="chSalvarFb()">💾 Salvar</button></div>
+        <label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:#475569;margin-top:6px;"><input type="checkbox" id="ch-fb-ext" style="width:auto;margin-top:2px;" ${(st.facebook || {}).extras ? 'checked' : ''}> Pedir também comentários, Messenger e números (marque só depois de liberar pages_manage_engagement, pages_read_user_content, pages_messaging e read_insights no app)</label></div>
       <div class="ch-card ${ms.ativo ? 'ok' : ''}" id="ch-card-ms365"><div class="ch-cab"><span class="ch-ico">🪟</span><div><b>Microsoft 365 — Outlook e Teams (Azure)</b><small>Consultorias DPO com reunião do Teams criada no Outlook, e a Minha Agenda lendo/criando eventos no Outlook da empresa.</small></div><span class="ch-st">${ms.ativo ? '✅ conectada' : '⚪ não conectada'}</span></div>
         ${ms.ativo ? `<div class="ch-atual">Organizador: <code>${escapeHtml(ms.organizador || '')}</code> · segredo <code>${escapeHtml(ms.secretPreview || '')}</code></div>` : ''}
         <details ${ms.ativo ? '' : 'open'}><summary>Como pegar (feito uma vez no Azure)</summary><ol>
@@ -30317,11 +30323,11 @@ const MTF_ST = { aberta: ['Aberta', '#64748b'], andamento: ['Em andamento', '#25
    criar post com IA (roteiro → vídeo pronto), robô/agenda, virais do nicho, comentários e estratégia
    ========================================================== */
 const IGC = { aba: 'visao', conta: null, ins: null, insT: 0, job: null, criar: { modo: 'roteiro' } };
-const IGC_ABAS = [['visao', '🏠 Visão geral', 'igVisao'], ['gestor', '🧠 Gestor', 'igGestor'], ['facebook', '📘 Facebook', 'igFacebook'], ['piloto', '🚀 Piloto automático', 'igPiloto'], ['criar', '✨ Criar post', 'igCriar'], ['robo', '🤖 Robô & agenda', 'roboInstagram'], ['virais', '🔥 Virais do nicho', 'igVirais'], ['comentarios', '💬 Comentários', 'igComentarios'], ['estrategia', '📈 Estratégia', 'igEstrategia'], ['conexao', '⚙️ Conexão', 'igConexao']];
+const IGC_ABAS = [['visao', '🏠 Visão geral', 'igVisao'], ['gestor', '🧠 Gestor', 'igGestor'], ['piloto', '🚀 Piloto automático', 'igPiloto'], ['criar', '✨ Criar post', 'igCriar'], ['robo', '🤖 Robô & agenda', 'roboInstagram'], ['virais', '🔥 Virais do nicho', 'igVirais'], ['comentarios', '💬 Comentários', 'igComentarios'], ['estrategia', '📈 Estratégia', 'igEstrategia'], ['conexao', '⚙️ Conexão', 'igConexao']];
 const igcNum = v => v === null || v === undefined || v === '' ? '—' : Number(v) >= 10000 ? (Number(v) / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : Number(v).toLocaleString('pt-BR');
 function igcIr(aba) { const a = IGC_ABAS.find(x => x[0] === aba); if (a && !document.body.classList.contains('modo-estudio')) irPara(a[2]); else renderIg(aba); }
 async function renderIg(aba) {
-  if (aba) IGC.aba = aba;
+  if (aba) IGC.aba = aba; RB.fixo = null;
   const cont = document.getElementById('conteudo');
   if (!document.getElementById('igc-corpo')) cont.innerHTML = '<div class="igc"><div id="igc-topo"></div><div class="igc-abas" id="igc-abas"></div><div id="igc-corpo"><p class="plano-meta">Carregando…</p></div></div>';
   document.getElementById('igc-abas').innerHTML = IGC_ABAS.map(([k, r]) => `<button class="${IGC.aba === k ? 'on' : ''}" onclick="igcIr('${k}')">${r}</button>`).join('');
@@ -30335,7 +30341,6 @@ async function renderIg(aba) {
     else if (IGC.aba === 'criar') await igcCriar(el);
     else if (IGC.aba === 'piloto') await igcPiloto(el);
     else if (IGC.aba === 'gestor') await igcGestor(el);
-    else if (IGC.aba === 'facebook') await igcFacebook(el);
     else if (IGC.aba === 'robo') await renderRoboInstagram(el);
     else if (IGC.aba === 'virais') await igcVirais(el);
     else if (IGC.aba === 'comentarios') await igInteracao(el);
@@ -30378,51 +30383,82 @@ function igcSetaAtualizar(w) {
 (() => { let t = null; const rodar = () => { clearTimeout(t); t = setTimeout(igcSetas, 60); };
   try { new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches && n.matches('.igc-abas, .igc-abas *') || (n.querySelector && n.querySelector('.igc-abas')))))) rodar(); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
   window.addEventListener('resize', rodar); })();
-// ---------- 📘 Facebook ----------
-const FBC = { d: null };
-async function igcFacebook(el) { el = el || document.getElementById('igc-corpo'); if (!el) return; FBC.d = await api('/api/admin/estudio/facebook'); fbDesenhar(el); }
-function fbDesenhar(el) {
-  el = el || document.getElementById('igc-corpo'); const d = FBC.d, n = v => v === null || v === undefined ? '—' : igcNum(v);
-  if (!d.conectado) {
-    el.innerHTML = `<div id="fbc"><div class="igc-card fb-hero"><h2>📘 Facebook</h2><p>Conecte a sua <b>Página do Facebook</b> e tudo o que o robô posta no Instagram sai também no Facebook (Reels, fotos e carrossel). A IA responde os comentários da Página e o Messenger com o mesmo tom e as mesmas palavras-chave do Instagram, e o Gestor passa a acompanhar os dois.</p>
-      ${d.app.configurado ? `<button class="fb-btn" onclick="fbEntrar(this)">Entrar com o Facebook</button><p class="pil-nota">Na janela do Facebook, marque a sua Página e aceite as permissões (publicar, ler comentários, Messenger e números).</p>` : d.master ? '' : '<div class="pil-alerta">⚠️ O app da Meta para o Facebook ainda não foi configurado pela Impulsionar.</div>'}</div>
-      ${d.master ? `<div class="igc-card"><h3>⚙️ App da Meta (só o Master vê)</h3><p class="pil-nota">Em <b>developers.facebook.com</b> › seu app › <b>Configurações › Básico</b>: copie o <b>ID do app</b> e a <b>Chave secreta</b>. Em <b>Login do Facebook › Configurações</b>, cole este endereço em "URIs de redirecionamento do OAuth válidos":</p>
-        <div class="fb-red"><code>${escapeHtml(d.app.redirect)}</code><button class="btn-secundario btn-sm" onclick="navigator.clipboard.writeText('${escapeHtml(d.app.redirect)}').then(()=>mostrarToast('📋 Copiado.'))">Copiar</button></div>
-        <div class="pil-form"><label>ID do app<input id="fb-app-id" value="${escapeHtml(d.app.appId || '')}" placeholder="Ex.: 1234567890"></label><label>Chave secreta<input id="fb-app-sec" type="password" placeholder="${d.app.configurado ? '•••••• (já salva)' : 'cole aqui'}"></label><label>ID da configuração (Login para Empresas)<input id="fb-app-cfg" value="${escapeHtml(d.app.configId || '')}" placeholder="deixe vazio se não usar"></label></div>
-        <label class="fb-tog" style="border:none;"><input type="checkbox" id="fb-app-ext" ${d.app.extras ? 'checked' : ''}><span><b>Pedir também comentários, Messenger e números</b><small>Marque só depois de liberar no app da Meta: pages_manage_engagement, pages_read_user_content, pages_messaging e read_insights. Desmarcado, o login pede só o necessário para postar.</small></span></label>
-        <div class="pil-acoes" style="margin-top:8px;"><button class="igc-pri" onclick="fbSalvarApp()">💾 Salvar app</button></div>
-        <p class="pil-nota">Permissões que o app precisa ter: pages_show_list, pages_read_engagement, pages_manage_posts, pages_manage_engagement, pages_read_user_content, pages_messaging e read_insights. Com você como administrador do app e da Página, funciona sem revisão da Meta.</p></div>` : ''}</div>`;
-    return;
-  }
-  const x = d.numeros || {}, c = d.cfg;
-  const tog = (k, t, sub) => `<label class="fb-tog"><input type="checkbox" ${c[k] ? 'checked' : ''} onchange="fbCfg({ ${k}: this.checked })"><span><b>${t}</b><small>${sub}</small></span></label>`;
-  const stE = e => e.fb_status === 'publicado' ? `<span class="ser-st ok">✅ no Facebook</span>${e.fb_link ? ` <a href="${escapeHtml(e.fb_link)}" target="_blank" rel="noopener">ver ↗</a>` : ''}` : e.fb_status === 'publicando' ? '<span class="ser-st ger">⏳ enviando…</span>' : e.fb_status === 'erro' ? `<span class="ser-st err" title="${escapeHtml(e.fb_erro || '')}">⚠️ ${escapeHtml((e.fb_erro || 'erro').slice(0, 60))}</span> <button class="btn-secundario btn-sm" onclick="fbEspelhar(${e.id})">Tentar de novo</button>` : `<span class="ser-st">— não foi</span> <button class="btn-secundario btn-sm" onclick="fbEspelhar(${e.id})">Enviar</button>`;
+// ======================= 📘 FACEBOOK (seção própria, no mesmo formato do Instagram) =======================
+const FBC = { d: null, aba: 'visao' };
+const FBC_ABAS = [['visao', '🏠 Visão geral', 'fbVisao'], ['publicar', '🤖 Publicar & agenda', 'fbPublicar'], ['automacao', '⚙️ Automação', 'fbAutomacao'], ['conexao', '🔗 Conexão', 'fbConexao']];
+function fbIr(aba) { const a = FBC_ABAS.find(x => x[0] === aba); if (a && !document.body.classList.contains('modo-estudio')) irPara(a[2]); else renderFb(aba); }
+async function renderFb(aba) {
+  if (aba) FBC.aba = aba;
+  const cont = document.getElementById('conteudo');
+  if (!document.getElementById('fbc-corpo')) cont.innerHTML = '<div class="igc fbc"><div id="fbc-topo"></div><div class="igc-abas" id="fbc-abas"></div><div id="fbc-corpo"><p class="plano-meta">Carregando…</p></div></div>';
+  document.getElementById('fbc-abas').innerHTML = FBC_ABAS.map(([k, r]) => `<button class="${FBC.aba === k ? 'on' : ''}" onclick="fbIr('${k}')">${r}</button>`).join('');
+  const el = document.getElementById('fbc-corpo'); el.innerHTML = '<p class="plano-meta">Carregando…</p>';
+  try { FBC.d = await api('/api/admin/estudio/facebook'); } catch (e) { el.innerHTML = `<div class="msg-vazio">${escapeHtml(e.message)}</div>`; return; }
+  fbTopo();
+  if (!FBC.d.conectado && FBC.aba !== 'conexao' && FBC.aba !== 'publicar') { FBC.aba = 'conexao'; document.querySelectorAll('#fbc-abas button').forEach((b, i) => b.classList.toggle('on', FBC_ABAS[i][0] === 'conexao')); }
+  try {
+    if (FBC.aba === 'publicar') { RB.fixo = 'fb'; if (RB.destino !== 'ambos') RB.destino = 'fb'; if (RB.tipo === 'story') RB.tipo = 'foto'; await renderRoboInstagram(el); }
+    else if (FBC.aba === 'automacao') fbAutomacao(el);
+    else if (FBC.aba === 'conexao') fbConexao(el);
+    else fbVisao(el);
+  } catch (e) { el.innerHTML = `<div class="msg-vazio">${escapeHtml(e.message)}</div>`; }
+}
+function fbTopo() {
+  const el = document.getElementById('fbc-topo'); if (!el) return; const d = FBC.d, x = d.numeros || {}, n = v => v === null || v === undefined ? '—' : igcNum(v);
+  if (!d.conectado) { el.innerHTML = `<div class="igc-head fb-head"><div class="igc-foto fb-foto"><span>f</span></div><div class="igc-id"><h1>Facebook</h1><div class="igc-bio">Conecte a sua Página para publicar, agendar e acompanhar os números pelo Impulsionar.</div></div><div class="igc-head-bts"><button class="fb-btn" onclick="fbEntrar(this)">Entrar com o Facebook</button></div></div>`; return; }
+  el.innerHTML = `<div class="igc-head fb-head"><div class="igc-foto fb-foto">${x.foto ? `<img src="${escapeHtml(x.foto)}" alt="">` : '<span>f</span>'}</div>
+    <div class="igc-id"><h1>${escapeHtml(x.nome || d.pagina.nome)} <small>● conectada</small></h1>
+      <div class="igc-nums"><div><b>${n(x.seguidores)}</b><span>seguidores</span></div><div><b>${n(x.alcance28)}</b><span>alcance · 28 dias</span></div><div><b>${n(x.engajamento28)}</b><span>engajamento · 28 dias</span></div></div>
+      <div class="igc-bio">Página do Facebook</div></div>
+    <div class="igc-head-bts"><button class="fb-btn" onclick="fbIr('publicar')">📝 Novo post</button>${x.link ? `<a class="btn-secundario" style="padding:9px 14px;border-radius:10px;" href="${escapeHtml(x.link)}" target="_blank" rel="noopener">Ver Página ↗</a>` : ''}</div></div>`;
+}
+const fbN = v => v === null || v === undefined ? '—' : igcNum(v);
+function fbStatus(e) { return e.fb_status === 'publicado' ? `<span class="ser-st ok">✅ no Facebook</span>${e.fb_link || (e.destino === 'fb' && e.permalink) ? ` <a href="${escapeHtml(e.fb_link || e.permalink)}" target="_blank" rel="noopener">ver ↗</a>` : ''}` : e.fb_status === 'publicando' ? '<span class="ser-st ger">⏳ enviando…</span>' : e.fb_status === 'erro' ? `<span class="ser-st err" title="${escapeHtml(e.fb_erro || '')}">⚠️ ${escapeHtml((e.fb_erro || 'erro').slice(0, 60))}</span> <button class="btn-secundario btn-sm" onclick="fbEspelhar(${e.id})">Tentar de novo</button>` : `<span class="ser-st">— não foi</span> <button class="btn-secundario btn-sm" onclick="fbEspelhar(${e.id})">Enviar</button>`; }
+function fbVisao(el) {
+  const d = FBC.d, x = d.numeros || {};
   el.innerHTML = `<div id="fbc">
-    <div class="igc-card fb-topo">${x.foto ? `<img src="${escapeHtml(x.foto)}" alt="">` : '<span class="fb-logo">f</span>'}<div><h2>${escapeHtml(x.nome || d.pagina.nome)} <span class="pil-tag on">● conectada</span></h2><small class="pil-pq">${x.link ? `<a href="${escapeHtml(x.link)}" target="_blank" rel="noopener">Abrir a Página ↗</a> · ` : ''}${d.paginas.length > 1 ? `<select onchange="fbCfg({ pagina: this.value }, true)">${d.paginas.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === d.pagina.id ? 'selected' : ''}>${escapeHtml(p.nome)}</option>`).join('')}</select> · ` : ''}<a href="#" onclick="fbDesconectar();return false;">Desconectar</a></small></div></div>
     ${d.erro ? `<div class="pil-alerta" style="margin-bottom:10px;">⚠️ ${escapeHtml(d.erro)} <button class="igc-pri" onclick="fbEntrar(this)">Entrar de novo</button></div>` : ''}
-    <div class="ges-kpis fb-kpis"><div><b>${n(x.seguidores)}</b><span>seguidores</span></div><div><b>${n(x.alcance28)}</b><span>alcance · 28 dias</span></div><div><b>${n(x.engajamento28)}</b><span>engajamento · 28 dias</span></div><div><b>${n(x.visitas28)}</b><span>visitas à Página · 28 dias</span></div></div>
-    <div class="igc-card"><h3>⚙️ O que o sistema faz no Facebook</h3>
-      ${tog('espelhar', 'Espelhar os posts do Instagram', 'Tudo o que o robô publica no Instagram sai também na Página: Reels, fotos e carrossel (vídeo em carrossel o Facebook não aceita).')}
-      ${tog('stories', 'Espelhar os stories', 'Os stories do robô (incluindo o reforço de alcance) saem também nos stories da Página.')}
-      ${tog('comentarios', 'Responder os comentários da Página', 'Mesma IA, tom e limite da aba 💬 Comentários do Instagram (precisa estar ligada lá).')}
-      ${tog('messenger', 'Responder o Messenger', 'Mesmas palavras-chave e IA do Direct (aba 🧠 Gestor).')}
-      <div class="pil-acoes" style="margin-top:8px;"><button class="btn-secundario btn-sm" onclick="fbVerificar(this)">🔄 Ver comentários agora</button></div></div>
-    <div class="igc-card"><h3>🔁 Posts do robô no Facebook</h3>${(d.espelhados || []).length ? d.espelhados.map(e => `<div class="pil-linha"><span class="pil-mini">${e.tipo === 'reels' ? '🎬' : e.tipo === 'carrossel' ? '🖼️' : e.tipo === 'story' ? '⭕' : '📷'}</span><div><b>${escapeHtml(e.legenda || 'Post')}</b><small>${pilQuando(e.publicado_em)}${e.permalink ? ` · <a href="${escapeHtml(e.permalink)}" target="_blank" rel="noopener">Instagram ↗</a>` : ''}</small></div><div class="fb-st">${stE(e)}</div></div>`).join('') : '<p class="pil-nota">Os próximos posts do robô aparecem aqui com o status no Facebook.</p>'}</div>
-    ${(x.posts || []).length ? `<div class="igc-card"><h3>📊 Últimos posts da Página</h3><div class="fb-posts">${x.posts.map(p => `<a class="fb-post" href="${escapeHtml(p.link || '#')}" target="_blank" rel="noopener">${p.capa ? `<img src="${escapeHtml(p.capa)}" alt="">` : '<span class="pil-mini">📘</span>'}<div><b>${escapeHtml((p.texto || 'Post').split('\n')[0].slice(0, 80))}</b><small>👍 ${n(p.reacoes)} · 💬 ${n(p.comentarios)} · ↗ ${n(p.compartilhamentos)} · ${pilQuando(p.data)}</small></div></a>`).join('')}</div></div>` : ''}
-    ${(d.comentarios || []).length ? `<div class="igc-card"><h3>💬 Comentários da Página</h3>${d.comentarios.map(m => `<div class="ges-dm ${m.status}"><b>${escapeHtml(m.autor || 'pessoa')}</b> <small>${escapeHtml(m.status)}</small><p>${escapeHtml(m.texto || '')}</p>${m.resposta ? `<small class="pil-pq">↪ ${escapeHtml(m.resposta)}</small>` : ''}</div>`).join('')}<p class="pil-nota">Os que precisam de você aparecem também na aba 💬 Comentários.</p></div>` : ''}
+    <div class="ges-kpis fb-kpis"><div><b>${fbN(x.seguidores)}</b><span>seguidores</span></div><div><b>${fbN(x.alcance28)}</b><span>alcance · 28 dias</span></div><div><b>${fbN(x.engajamento28)}</b><span>engajamento · 28 dias</span></div><div><b>${fbN(x.visitas28)}</b><span>visitas à Página · 28 dias</span></div></div>
+    <div class="igc-card"><h3>🤖 Posts do robô no Facebook <button class="btn-secundario btn-sm" onclick="fbIr('publicar')">📝 Novo post</button></h3>${(d.espelhados || []).length ? d.espelhados.map(e => `<div class="pil-linha"><span class="pil-mini">${e.tipo === 'reels' ? '🎬' : e.tipo === 'carrossel' ? '🗂️' : e.tipo === 'story' ? '⭕' : e.tipo === 'texto' ? '📝' : '🖼️'}</span><div><b>${escapeHtml(e.legenda || 'Post')}</b><small>${pilQuando(e.publicado_em)}${e.destino === 'fb' ? ' · só Facebook' : e.permalink ? ` · <a href="${escapeHtml(e.permalink)}" target="_blank" rel="noopener">Instagram ↗</a>` : ''}</small></div><div class="fb-st">${fbStatus(e)}</div></div>`).join('') : '<p class="pil-nota">Os posts publicados pelo robô aparecem aqui com o status no Facebook.</p>'}</div>
+    ${(x.posts || []).length ? `<div class="igc-card"><h3>📊 Últimos posts da Página</h3><div class="fb-posts">${x.posts.map(p => `<a class="fb-post" href="${escapeHtml(p.link || '#')}" target="_blank" rel="noopener">${p.capa ? `<img src="${escapeHtml(p.capa)}" alt="">` : '<span class="pil-mini">📘</span>'}<div><b>${escapeHtml((p.texto || 'Post').split('\n')[0].slice(0, 80))}</b><small>👍 ${fbN(p.reacoes)} · 💬 ${fbN(p.comentarios)} · ↗ ${fbN(p.compartilhamentos)} · ${pilQuando(p.data)}</small></div></a>`).join('')}</div></div>` : ''}
+    ${(d.comentarios || []).length ? `<div class="igc-card"><h3>💬 Comentários da Página</h3>${d.comentarios.map(m => `<div class="ges-dm ${m.status}"><b>${escapeHtml(m.autor || 'pessoa')}</b> <small>${escapeHtml(m.status)}</small><p>${escapeHtml(m.texto || '')}</p>${m.resposta ? `<small class="pil-pq">↪ ${escapeHtml(m.resposta)}</small>` : ''}</div>`).join('')}</div>` : ''}
   </div>`;
 }
+function fbAutomacao(el) {
+  const d = FBC.d, c = d.cfg, ext = d.app && d.app.extras;
+  const tog = (k, t, sub, off) => `<label class="fb-tog ${off ? 'fb-off' : ''}"><input type="checkbox" ${c[k] ? 'checked' : ''} ${off ? 'disabled' : ''} onchange="fbCfg({ ${k}: this.checked })"><span><b>${t}</b><small>${sub}</small></span></label>`;
+  el.innerHTML = `<div id="fbc"><div class="igc-card"><h3>⚙️ O que o sistema faz sozinho no Facebook</h3>
+    ${tog('espelhar', 'Repetir no Facebook os posts do Instagram', 'Tudo o que o robô publica no Instagram sai também na Página. Deixe desligado se o compartilhamento automático do próprio Instagram (Central de Contas) já faz isso, para não sair duplicado.')}
+    ${tog('stories', 'Repetir os stories', 'Os stories do robô saem também nos stories da Página.')}
+    ${tog('comentarios', 'Responder os comentários da Página', ext ? 'Mesma IA, tom e limite dos comentários do Instagram.' : 'Precisa liberar as permissões extras no app da Meta (🔑 Chaves e integrações › App do Facebook).', !ext)}
+    ${tog('messenger', 'Responder o Messenger', ext ? 'Mesmas palavras-chave e IA do Direct (Instagram › 🧠 Gestor).' : 'Precisa liberar as permissões extras no app da Meta (🔑 Chaves e integrações › App do Facebook).', !ext)}
+    ${ext ? '<div class="pil-acoes" style="margin-top:8px;"><button class="btn-secundario btn-sm" onclick="fbVerificar(this)">🔄 Ver comentários agora</button></div>' : ''}</div>
+    <p class="pil-nota">Para posts só do Facebook (texto, foto, Reels ou carrossel), use <a href="#" onclick="fbIr('publicar');return false;">🤖 Publicar & agenda</a>. O Gestor do Instagram já acompanha os seguidores da Página na leitura diária.</p></div>`;
+}
+function fbConexao(el) {
+  const d = FBC.d;
+  if (!d.conectado) {
+    el.innerHTML = `<div id="fbc"><div class="igc-card fb-hero"><h2>🔗 Conectar a Página</h2><p>Clique no botão, entre com o Facebook e escolha a sua <b>Página</b>. O sistema passa a publicar e agendar posts na Página e a mostrar os números dela.</p>
+      ${d.app.configurado ? `<button class="fb-btn" onclick="fbEntrar(this)">Entrar com o Facebook</button>` : `<div class="pil-alerta">⚠️ Falta o app da Meta: ${d.master ? `cadastre o ID e a chave em <a href="#" onclick="irPara('chavesIntegracoes');return false;">🔑 Chaves e integrações</a> › App do Facebook.` : 'peça para a Impulsionar configurar.'}</div>`}</div></div>`;
+    return;
+  }
+  el.innerHTML = `<div id="fbc"><div class="igc-card"><h3>🔗 Página conectada</h3>
+    <div class="pil-linha"><span class="pil-mini">📘</span><div><b>${escapeHtml(d.pagina.nome)}</b><small>ID ${escapeHtml(d.pagina.id)}</small></div></div>
+    ${d.paginas.length > 1 ? `<label class="ges-op">Publicar na Página <select onchange="fbCfg({ pagina: this.value }, true)" style="width:auto;font:inherit;border:1px solid #cbd5e1;border-radius:8px;padding:5px 8px;">${d.paginas.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === d.pagina.id ? 'selected' : ''}>${escapeHtml(p.nome)}</option>`).join('')}</select></label>` : ''}
+    <div class="pil-acoes" style="margin-top:10px;"><button class="btn-secundario btn-sm" onclick="fbEntrar(this)">🔄 Entrar de novo</button><button class="btn-secundario btn-sm" onclick="fbDesconectar()">Desconectar</button></div>
+    ${d.master ? `<p class="pil-nota">As chaves do app da Meta ficam em <a href="#" onclick="irPara('chavesIntegracoes');return false;">🔑 Chaves e integrações</a>.</p>` : ''}</div></div>`;
+}
 async function fbEntrar(bt) { try { const r = await api('/api/admin/estudio/facebook/login'); location.href = r.url; } catch (e) { mostrarToast(e.message, true); } }
-async function fbSalvarApp() { try { const r = await api('/api/admin/facebook-app', { method: 'PUT', body: JSON.stringify({ appId: document.getElementById('fb-app-id').value, appSecret: document.getElementById('fb-app-sec').value, configId: document.getElementById('fb-app-cfg').value, extras: document.getElementById('fb-app-ext').checked }) }); mostrarToast(r.message); igcFacebook(); } catch (e) { mostrarToast(e.message, true); } }
-async function fbCfg(b, recarregar) { try { const r = await api('/api/admin/estudio/facebook/config', { method: 'PUT', body: JSON.stringify(b) }); mostrarToast(r.message); if (recarregar) igcFacebook(); else FBC.d.cfg = r.cfg; } catch (e) { mostrarToast(e.message, true); } }
-async function fbDesconectar() { if (!confirm('Desconectar a Página do Facebook?')) return; try { const r = await api('/api/admin/estudio/facebook/desconectar', { method: 'POST', body: '{}' }); mostrarToast(r.message); igcFacebook(); } catch (e) { mostrarToast(e.message, true); } }
-async function fbEspelhar(id) { try { const r = await api('/api/admin/estudio/facebook/espelhar/' + id, { method: 'POST', body: '{}' }); mostrarToast(r.message); setTimeout(igcFacebook, 5000); } catch (e) { mostrarToast(e.message, true); } }
-async function fbVerificar(bt) { if (bt) bt.disabled = true; try { const r = await api('/api/admin/estudio/facebook/verificar', { method: 'POST', body: '{}' }); mostrarToast(r.message); igcFacebook(); } catch (e) { mostrarToast(e.message, true); if (bt) bt.disabled = false; } }
+async function fbCfg(b, recarregar) { try { const r = await api('/api/admin/estudio/facebook/config', { method: 'PUT', body: JSON.stringify(b) }); mostrarToast(r.message); if (recarregar) renderFb(); else FBC.d.cfg = r.cfg; } catch (e) { mostrarToast(e.message, true); } }
+async function fbDesconectar() { if (!confirm('Desconectar a Página do Facebook?')) return; try { const r = await api('/api/admin/estudio/facebook/desconectar', { method: 'POST', body: '{}' }); mostrarToast(r.message); renderFb('conexao'); } catch (e) { mostrarToast(e.message, true); } }
+async function fbEspelhar(id) { try { const r = await api('/api/admin/estudio/facebook/espelhar/' + id, { method: 'POST', body: '{}' }); mostrarToast(r.message); setTimeout(() => renderFb(), 5000); } catch (e) { mostrarToast(e.message, true); } }
+async function fbVerificar(bt) { if (bt) bt.disabled = true; try { const r = await api('/api/admin/estudio/facebook/verificar', { method: 'POST', body: '{}' }); mostrarToast(r.message); renderFb(); } catch (e) { mostrarToast(e.message, true); if (bt) bt.disabled = false; } }
+async function chSalvarFb() { try { const r = await api('/api/admin/facebook-app', { method: 'PUT', body: JSON.stringify({ appId: document.getElementById('ch-fb-id').value, appSecret: document.getElementById('ch-fb-sec').value, configId: document.getElementById('ch-fb-cfg').value, extras: document.getElementById('ch-fb-ext').checked }) }); mostrarToast(r.message); renderChavesIntegracoes(); } catch (e) { mostrarToast(e.message, true); } }
 function fbRetornoLogin() {
   const h = location.hash || ''; if (!h.startsWith('#facebook=')) return;
   const ok = /#facebook=ok/.test(h), msg = decodeURIComponent((h.match(/msg=([^&]*)/) || [, ''])[1]);
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-  setTimeout(() => { if (msg) mostrarToast(msg, !ok); if (ESTADO.usuario && (ESTADO.usuario.role === 'admin' || ESTADO.usuario.role === 'estudio')) igcIr('facebook'); }, 900);
+  setTimeout(() => { if (msg) mostrarToast(msg, !ok); if (ESTADO.usuario && (ESTADO.usuario.role === 'admin' || ESTADO.usuario.role === 'estudio')) fbIr(ok ? 'visao' : 'conexao'); }, 900);
 }
 // ---------- 🧠 Gestor do Instagram ----------
 const GES = { d: null };
@@ -30835,11 +30871,11 @@ function rbMiniatura(m, i, remover) {
   return `<div class="rb-mid"${m.k ? ` data-k="${m.k}"` : ''}>${src ? midia : ''}${m.progresso !== undefined && m.progresso < 1 ? `<div class="pg">${Math.round(m.progresso * 100)}%</div>` : ''}${remover ? `<button class="x" onclick="rbTirarMidia(${i})" title="Tirar">✕</button>` : ''}</div>`;
 }
 function rbDesenhar() {
-  const cont = document.getElementById('igc-corpo') || document.getElementById('conteudo'); if (!cont) return;
+  const cont = (RB.fixo === 'fb' && document.getElementById('fbc-corpo')) || document.getElementById('igc-corpo') || document.getElementById('conteudo'); if (!cont) return;
   const d = RB.d, ig = d.instagram, c = d.cfg, hs = (c.horarios && c.horarios.length) ? c.horarios : d.horarios.horarios;
   cont.innerHTML = `<div class="rb">
     <div class="rb-topo" style="padding:0 0 10px;"><b style="flex:1;font-size:16px;">🤖 O robô publica sozinho, mesmo com o app fechado</b>
-      ${ig.conectado ? `<button class="rb-liga ${c.ativo ? '' : 'off'}" onclick="rbLigar(${!c.ativo})">${c.ativo ? '● Ligado — postando sozinho' : '⏸ Pausado — toque para ligar'}</button>` : `<button class="igc-pri" style="width:auto;" onclick="${ig.loginDisponivel ? 'igEntrar()' : "igcIr('conexao')"}">Conectar Instagram</button>`}</div>
+      ${ig.conectado || RB.fixo === 'fb' ? `<button class="rb-liga ${c.ativo ? '' : 'off'}" onclick="rbLigar(${!c.ativo})">${c.ativo ? '● Ligado — postando sozinho' : '⏸ Pausado — toque para ligar'}</button>` : `<button class="igc-pri" style="width:auto;" onclick="${ig.loginDisponivel ? 'igEntrar()' : "igcIr('conexao')"}">Conectar Instagram</button>`}</div>
     <p class="rb-seguro">🔒 Publicação pela <b>conexão oficial da Meta</b>: sem guardar sua senha e sem simular cliques (é isso que gera bloqueio e queda de alcance). Para o alcance, o que pesa é o conteúdo, o horário e a constância — o robô cuida dos dois últimos.</p>
     <div class="rb-card" id="rb-novo"></div>
     <div class="rb-card"><h3>📋 Fila do robô</h3><div id="rb-fila"></div></div>
@@ -30920,10 +30956,10 @@ function rbDesenharNovo() {
   const t = RB.tipo, max = t === 'carrossel' ? 10 : 1, aceita = t === 'reels' ? 'video/*' : t === 'foto' ? 'image/*' : 'image/*,video/*';
   const leg = (document.getElementById('rb-leg') || {}).value ?? RB.leg ?? '', hash = (document.getElementById('rb-hash') || {}).value ?? RB.hash ?? '', ideia = (document.getElementById('rb-ideia') || {}).value ?? RB.ideia ?? '';
   const dt = (document.getElementById('rb-dt') || {}).value || '';
-  const fbOk = RB.d && RB.d.facebook && RB.d.facebook.conectado, dest = fbOk ? (RB.destino || 'ig') : 'ig';
+  const fbOk = RB.d && RB.d.facebook && RB.d.facebook.conectado, dest = RB.fixo === 'fb' ? (RB.destino === 'ambos' ? 'ambos' : 'fb') : fbOk ? (RB.destino || 'ig') : 'ig';
   const tipos = dest === 'fb' ? [...RB_TIPOS.filter(x => x[0] !== 'story'), ['texto', '📝 Só texto']] : RB_TIPOS;
   el.innerHTML = `<h3>➕ Novo post</h3>
-    ${fbOk ? `<div class="rb-dest"><span>Onde publicar:</span>${[['ig', '📸 Instagram' + (RB.d.facebook.espelhar ? ' (+ Facebook)' : '')], ['fb', '📘 Só Facebook'], ['ambos', '📸 + 📘 Os dois']].map(([k, r]) => `<button class="${dest === k ? 'on' : ''}" onclick="rbDestino('${k}')">${r}</button>`).join('')}</div>` : ''}
+    ${!fbOk && RB.fixo === 'fb' ? `<div class="pil-alerta" style="margin-bottom:8px;">⚠️ Conecte a sua Página em 📘 Facebook › 🔗 Conexão para publicar.</div>` : ''}${fbOk ? `<div class="rb-dest"><span>Onde publicar:</span>${(RB.fixo === 'fb' ? [['fb', '📘 Só Facebook'], ['ambos', '📘 + 📸 Facebook e Instagram']] : [['ig', '📸 Instagram' + (RB.d.facebook.espelhar ? ' (+ Facebook)' : '')], ['fb', '📘 Só Facebook'], ['ambos', '📸 + 📘 Os dois']]).map(([k, r]) => `<button class="${dest === k ? 'on' : ''}" onclick="rbDestino('${k}')">${r}</button>`).join('')}</div>` : ''}
     <div class="rb-tipos">${tipos.map(([k, r]) => `<button class="${k === t ? 'on' : ''}" onclick="rbTipo('${k}')">${r}</button>`).join('')}</div>
     ${t === 'carrossel' ? rbcEditor() : ''}
     <div class="rb-midias" ${(t === 'carrossel' && RB.midias.length) || t === 'texto' ? 'style="display:none"' : ''}>${RB.midias.map((m, i) => rbMiniatura(m, i, true)).join('')}
@@ -30980,7 +31016,8 @@ async function rbLegendaIA(bt) {
 async function rbCriar(bt) {
   rbGuardarTextos();
   if (RB.enviando) { mostrarToast('Espere o arquivo terminar de subir.', true); return; }
-  const destino = RB.d.facebook && RB.d.facebook.conectado ? (RB.destino || 'ig') : 'ig';
+  const destino = RB.fixo === 'fb' ? (RB.destino === 'ambos' ? 'ambos' : 'fb') : RB.d.facebook && RB.d.facebook.conectado ? (RB.destino || 'ig') : 'ig';
+  if (RB.fixo === 'fb' && !(RB.d.facebook && RB.d.facebook.conectado)) { mostrarToast('Conecte a sua Página em 📘 Facebook › 🔗 Conexão.', true); return; }
   if (destino !== 'fb' && !RB.d.instagram.conectado && RB.quando !== 'rascunho') { mostrarToast('Conecte o Instagram primeiro (botão "Entrar com Instagram").', true); return; }
   const prontas = RB.midias.filter(m => m.url); rbGuardarTextos();
   if (RB.tipo === 'texto') { if (!String(RB.leg || '').trim()) { mostrarToast('Escreva o texto do post.', true); return; } }
@@ -30999,7 +31036,7 @@ async function rbCriar(bt) {
 }
 function rbDesenharFila() {
   const el = document.getElementById('rb-fila'); if (!el) return;
-  const L = RB.d.posts;
+  const L = RB.fixo === 'fb' ? RB.d.posts.filter(p => p.destino === 'fb' || p.destino === 'ambos' || p.fb_status) : RB.d.posts;
   if (!L.length) { el.innerHTML = '<p class="rb-dica">Fila vazia. Adicione um post acima e o robô publica no melhor horário.</p>'; return; }
   el.innerHTML = L.map(p => {
     const ed = RB.editando === p.id, m = p.midias[0] || {};
