@@ -17324,7 +17324,14 @@ async function falarEst(texto, voz, velocidade) {
         const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voz.slice(7))}/with-timestamps?output_format=mp3_44100_128`, { method: 'POST', headers: { 'xi-api-key': cfg.elevenlabs, 'Content-Type': 'application/json' },
             body: JSON.stringify({ text: texto, model_id: 'eleven_multilingual_v2', language_code: 'pt', voice_settings: { stability: 0.5, similarity_boost: 0.88, style: 0.22, use_speaker_boost: true, speed: Math.max(0.7, Math.min(1.2, 1 + (velocidade || 0) / 100)) } }), signal: AbortSignal.timeout(120000) });
         const j = await r.json().catch(() => ({}));
-        if (!r.ok || !j.audio_base64) throw new Error('ElevenLabs: ' + ((j.detail && (j.detail.message || j.detail.status)) || JSON.stringify(j).slice(0, 160)));
+        if (!r.ok || !j.audio_base64) {
+            const msg = (j.detail && (j.detail.message || j.detail.status)) || JSON.stringify(j).slice(0, 160);
+            // erros comuns da conta ElevenLabs, em português e com o que fazer
+            if (/failed or incomplete payment|latest invoice|payment_required|payment/i.test(msg)) throw new Error('ElevenLabs: a assinatura está com pagamento pendente. Entre em elevenlabs.io › Subscription, pague a última fatura (ou troque o cartão) e tente de novo.');
+            if (/quota_exceeded|credits|character limit|not enough/i.test(msg)) throw new Error('ElevenLabs: os créditos do mês acabaram. Aumente o plano em elevenlabs.io › Subscription ou espere a renovação.');
+            if (/invalid_api_key|unauthorized/i.test(msg)) throw new Error('ElevenLabs: a chave não é mais válida. Cadastre uma nova em 🔑 Chaves e integrações.');
+            throw new Error('ElevenLabs: ' + msg);
+        }
         const palavras = [], al = j.alignment || j.normalized_alignment || {};
         if (Array.isArray(al.characters)) { let w = '', ini = 0, fim = 0; al.characters.forEach((ch, i) => { if (/\s/.test(ch)) { if (w) palavras.push({ w, ini, fim }); w = ''; } else { if (!w) ini = al.character_start_times_seconds[i]; w += ch; fim = al.character_end_times_seconds[i]; } }); if (w) palavras.push({ w, ini, fim }); }
         return { mp3: Buffer.from(j.audio_base64, 'base64'), palavras, provedor: 'elevenlabs' };
@@ -19288,6 +19295,7 @@ JSON: {"titulo":"","gancho_tela":"","legenda":"","hashtags":"#a #b #c","musica":
     const cenas = (Array.isArray(plano.cenas) ? plano.cenas : []).map(c => ({ fala: String(c.fala || '').trim(), texto_tela: String(c.texto_tela || '').trim().slice(0, 60), busca: String(c.busca || c.fala || '').slice(0, 80), busca2: String(c.busca2 || '').slice(0, 80), tipo: c.tipo === 'foto' ? 'foto' : 'video' })).filter(c => c.fala).slice(0, 16);
     if (!cenas.length) throw new Error('Não consegui dividir o roteiro em cenas. Tente de novo.');
     job.titulo = String(plano.titulo || cenas[0].fala).slice(0, 80);
+    if (o.ganchoFixo) plano.gancho_tela = String(o.ganchoFixo).slice(0, 60); // séries: "PARTE 2/5" na tela
     // 2) voz
     etapa('🎙️ Gravando a narração…', 18);
     await consumirEst('narracoes', 1);
@@ -19581,7 +19589,7 @@ const atualizarItemPiloto = (id, sets) => new Promise(ok => { const k = Object.k
 async function agendarItemPiloto(it, quando) {
     const d = jsPiloto(it.dados);
     const leg = [d.legenda || '', (d.creditos || []).filter(Boolean).length ? '\n' + d.creditos.filter(Boolean).join('\n') : ''].join('').trim();
-    const q = quando === 'agora' ? new Date().toISOString() : await proximoHorarioPiloto(it.dono);
+    const q = quando === 'agora' ? new Date().toISOString() : /^\d{4}-\d{2}-\d{2}T/.test(String(quando || '')) ? (Date.parse(quando) > Date.now() + 5 * 60000 ? quando : new Date(Date.now() + 15 * 60000).toISOString()) : await proximoHorarioPiloto(it.dono);
     const midias = [{ url: it.video_url, mime: 'video/mp4', thumb: it.capa || '', pronto: true }];
     const metr = JSON.stringify({ frase: d.frase || d.titulo || '', piloto: it.id });
     const roboId = await new Promise((ok, ko) => db.run(`INSERT INTO robo_posts (dono, tipo, midias, legenda, hashtags, quando, status, projeto_id, auto_horario, origem, metricas) VALUES (?, 'reels', ?, ?, ?, ?, 'agendado', ?, ?, 'piloto', ?)`,
@@ -19607,10 +19615,11 @@ async function narrarRoteiroPiloto(dono, cfg, id) {
     try {
         const mv = await lerMinhaVozEst(dono), vc = await lerVozConfigEst();
         const voz = cfg.voz && cfg.voz !== 'minha' ? cfg.voz : (mv && mv.voice_id && vc.elevenlabs ? 'eleven:' + mv.voice_id : '');
-        await criarPostIaEst(job, { dono, userId: await criadorPiloto(dono), roteiro: d.roteiro, tema: '', duracao: 40, voz, velocidade: 0, musica: cfg.musica !== false, destino: 'nada', base: await baseRobo(), inspiracao: d.inspiracao || '' });
+        await criarPostIaEst(job, { dono, userId: await criadorPiloto(dono), roteiro: d.roteiro, tema: '', duracao: 40, voz, ganchoFixo: it.tipo === 'episodio' && d.ep > 1 ? `PARTE ${d.ep}/${d.total}` : '', velocidade: 0, musica: cfg.musica !== false, destino: 'nada', base: await baseRobo(), inspiracao: d.inspiracao || '' });
         if (!d.legenda && job.legenda) d.legenda = job.legenda; if (!d.hashtags && job.hashtags) d.hashtags = job.hashtags; d.creditos = job.creditos || []; d.narrado = true;
         await atualizarItemPiloto(id, { status: 'aprovar', video_url: job.videoUrl, capa: job.capa || '', projeto_id: job.projetoId || null, dados: JSON.stringify(d) });
-        if (cfg.aprovacao === 'auto') await agendarItemPiloto(await dbGet(`SELECT * FROM piloto_itens WHERE id = ?`, [id]));
+        if (it.tipo === 'episodio') { const sr = await dbGet(`SELECT dados FROM series_ig WHERE id = ?`, [d.serie]).catch(() => null); if (sr && jsPiloto(sr.dados).postar === 'auto') await agendarItemPiloto(await dbGet(`SELECT * FROM piloto_itens WHERE id = ?`, [id]), d.quando); }
+        else if (cfg.aprovacao === 'auto') await agendarItemPiloto(await dbGet(`SELECT * FROM piloto_itens WHERE id = ?`, [id]));
     } catch (e) { await atualizarItemPiloto(id, { status: 'gravar', erro: 'Não consegui narrar: ' + e.message.slice(0, 300) }); }
 }
 const GERANDO_PILOTO = new Set();
@@ -19764,7 +19773,7 @@ app.post('/api/admin/estudio/piloto/itens/:id/aprovar', requireRole('admin', 'es
     if (it.status === 'agendado') return res.status(400).json({ error: 'Já está na fila do robô.' });
     const b = req.body || {}; if (typeof b.legenda === 'string' || typeof b.hashtags === 'string') { const d = jsPiloto(it.dados); if (typeof b.legenda === 'string') d.legenda = b.legenda.slice(0, 2200); if (typeof b.hashtags === 'string') d.hashtags = b.hashtags.slice(0, 600); it.dados = JSON.stringify(d); await atualizarItemPiloto(it.id, { dados: it.dados }); }
     if (b.quando === 'agora') salvarBasePublicaEst(baseUrlPublicaDpo(req));
-    const r = await agendarItemPiloto(it, b.quando === 'agora' ? 'agora' : 'auto');
+    const dIt = jsPiloto(it.dados), r = await agendarItemPiloto(it, b.quando === 'agora' ? 'agora' : it.tipo === 'episodio' && dIt.quando ? dIt.quando : 'auto');
     res.json({ message: b.quando === 'agora' ? '🚀 Publicando agora… leva de 1 a 5 minutos.' : '✅ Aprovado: o robô publica ' + new Date(r.quando).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' (melhor horário livre).' });
 });
 app.post('/api/admin/estudio/piloto/itens/:id/descartar', requireRole('admin', 'estudio'), async (req, res) => {
@@ -19787,7 +19796,7 @@ app.post('/api/admin/estudio/piloto/itens/:id/refazer', requireRole('admin', 'es
 });
 app.post('/api/admin/estudio/piloto/itens/:id/narrar', requireRole('admin', 'estudio'), async (req, res) => {
     const dono = donoAtualEst(), it = await itemDoDonoPiloto(req, res); if (!it) return;
-    if (it.tipo !== 'roteiro') return res.status(400).json({ error: 'Só roteiros viram vídeo narrado.' });
+    if (!['roteiro', 'episodio'].includes(it.tipo)) return res.status(400).json({ error: 'Só roteiros viram vídeo narrado.' });
     if (!(await ffmpegDisponivel())) return res.status(400).json({ error: 'O servidor não tem o ffmpeg para montar o vídeo.' });
     salvarBasePublicaEst(baseUrlPublicaDpo(req));
     res.json({ message: '🤖 A IA está narrando e montando o vídeo com cenas reais… leva de 2 a 5 minutos.' });
@@ -19800,6 +19809,7 @@ app.post('/api/admin/estudio/piloto/itens/:id/video', requireRole('admin', 'estu
     if (!/^\/uploads\/[\w.\-]+$/.test(url) || !arquivoDaUrlEst(url)) return res.status(400).json({ error: 'Envie o vídeo de novo.' });
     let capa = ''; try { const nc = 'capa-' + Date.now() + '-p' + it.id + '.jpg'; await rodarFfmpegJa(['-y', '-hide_banner', '-loglevel', 'error', '-ss', '1', '-i', arquivoDaUrlEst(url), '-frames:v', '1', '-vf', 'scale=540:-2', '-q:v', '3', path.join(PASTA_UPLOADS, nc)], 30000); capa = '/uploads/' + nc; } catch (e) {}
     await atualizarItemPiloto(it.id, { video_url: url, capa, status: 'aprovar', erro: null });
+    if (it.tipo === 'episodio') { const di = jsPiloto(it.dados), sr = await dbGet(`SELECT dados FROM series_ig WHERE id = ?`, [di.serie]).catch(() => null); if (sr && jsPiloto(sr.dados).postar === 'auto') { const r = await agendarItemPiloto(await dbGet(`SELECT * FROM piloto_itens WHERE id = ?`, [it.id]), di.quando); return res.json({ message: '✅ Episódio recebido e agendado para ' + new Date(r.quando).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '.' }); } }
     res.json({ message: '✅ Vídeo recebido. Confira a legenda e aprove.' });
 });
 // biblioteca de filmagens suas (estrada, armazém, pôr do sol…): o piloto usa primeiro, as menos usadas
@@ -19967,6 +19977,152 @@ app.post('/api/admin/estudio/piloto/itens/:id/relegendar', requireRole('admin', 
     const d = jsPiloto(it.dados); if (typeof (req.body || {}).instrucao === 'string') d.instrucao = req.body.instrucao.slice(0, 400);
     await atualizarItemPiloto(it.id, { status: 'gerando', dados: JSON.stringify(d), erro: null }); processarMeusPiloto(dono);
     res.json({ message: '✍️ Escrevendo outra legenda…' });
+});
+// ===== 🎞️ SÉRIES: você escreve o roteiro, o sistema divide em episódios do tamanho escolhido, produz e posta em sequência =====
+db.run(`CREATE TABLE IF NOT EXISTS series_ig (id INTEGER PRIMARY KEY AUTOINCREMENT, dono INTEGER DEFAULT 0, titulo TEXT, dados TEXT, status TEXT DEFAULT 'rascunho', criado_em DATETIME DEFAULT CURRENT_TIMESTAMP)`);
+const PALAVRAS_SEG_SERIE = 2.4; // ritmo de fala natural em português
+const palavrasDe = t => String(t || '').split(/\s+/).filter(Boolean).length;
+// data/hora de cada episódio: início + (n-1) × intervalo, no horário escolhido (Brasília)
+function quandoEpisodioSerie(cfg, i) {
+    const hoje = diaBrRobo(Date.now());
+    let base = /^\d{4}-\d{2}-\d{2}$/.test(cfg.inicio || '') && cfg.inicio >= hoje ? cfg.inicio : hoje;
+    const hora = /^([01]\d|2[0-3]):[0-5]\d$/.test(cfg.hora || '') ? cfg.hora : '19:00';
+    let t0 = Date.parse(`${base}T${hora}:00-03:00`);
+    if (t0 < Date.now() + 20 * 60000) t0 += 86400000; // o 1º horário já passou hoje: começa amanhã
+    return new Date(t0 + i * Math.max(1, Number(cfg.intervalo) || 1) * 86400000).toISOString();
+}
+// divisão sem IA: frases distribuídas pelo tamanho de cada episódio, com abertura e gancho para o próximo
+function dividirSerieLocal(titulo, roteiro, n, dur) {
+    const frases = String(roteiro || '').replace(/\s+/g, ' ').trim().split(/(?<=[.!?…])\s+/).filter(Boolean);
+    const total = palavrasDe(roteiro), alvo = Math.max(10, Math.ceil(total / n));
+    const eps = []; let atual = [];
+    frases.forEach(f => { atual.push(f); if (palavrasDe(atual.join(' ')) >= alvo && eps.length < n - 1) { eps.push(atual.join(' ')); atual = []; } });
+    if (atual.length) eps.push(atual.join(' '));
+    while (eps.length < n && eps.length) { const k = eps.reduce((m, e, i) => palavrasDe(e) > palavrasDe(eps[m]) ? i : m, 0), ws = eps[k].split(' '); if (ws.length < 12) break; const meio = Math.floor(ws.length / 2); eps.splice(k, 1, ws.slice(0, meio).join(' '), ws.slice(meio).join(' ')); }
+    return eps.map((fala, i) => {
+        const ep = i + 1, ult = ep === eps.length;
+        const abre = ep === 1 ? '' : `Parte ${ep} de ${titulo}. `, fecha = ult ? '' : ` Na parte ${ep + 1}, eu continuo.`;
+        const f = abre + fala + fecha;
+        return { ep, titulo: `${titulo} · Parte ${ep}`, fala: f, gancho: ep === 1 ? titulo.split(' ').slice(0, 6).join(' ') : `Parte ${ep}`, legenda: `${titulo} · Parte ${ep}/${eps.length}\n\n${fala.split(/(?<=[.!?])\s+/)[0]}\n\n${ult ? 'Essa foi a última parte. Comenta o que você levou para o seu dia a dia. 👇' : `Segue o perfil para não perder a parte ${ep + 1}. 🔔`}`, hashtags: '#lideranca #gestaodepessoas #serie #lider', seg: Math.round(palavrasDe(f) / PALAVRAS_SEG_SERIE) };
+    });
+}
+async function dividirSerie(dono, titulo, roteiro, n, dur) {
+    const palavrasEp = Math.round(dur * PALAVRAS_SEG_SERIE);
+    if (!iaDisponivelMt()) return { episodios: dividirSerieLocal(titulo, roteiro, n, dur), aviso: 'Dividido sem a IA (pelas frases). Conecte a IA para ganchos e legendas mais caprichados.' };
+    const pedido = `SÉRIE DE REELS — vou postar uma série em ${n} episódios de cerca de ${dur} segundos cada (≈ ${palavrasEp} palavras faladas por episódio, ritmo de ${PALAVRAS_SEG_SERIE} palavras/s).
+TÍTULO DA SÉRIE: ${titulo}
+ROTEIRO DO AUTOR:
+"""${String(roteiro).slice(0, 20000)}"""
+Divida o roteiro em EXATAMENTE ${n} episódios, na ordem. Regras:
+- Use o TEXTO DO AUTOR como base da fala, no tom dele (primeira pessoa, simples). Corrija só erro de português. Se o roteiro for curto para ${n} × ${dur} s, desenvolva cada parte com exemplos e detalhes no mesmo tom; se for longo, condense mantendo as ideias principais. Cada episódio precisa caber em ~${dur} s (entre ${Math.round(palavrasEp * 0.85)} e ${Math.round(palavrasEp * 1.1)} palavras).
+- Episódio 1: começa com um gancho fortíssimo que apresenta a série. Do 2º em diante: começa com "Parte X" e uma retomada de 1 frase do anterior.
+- Todos menos o último terminam com um gancho para o próximo (curiosidade, promessa, pergunta). O último fecha a série com uma lição e uma chamada.
+- Cada episódio precisa funcionar sozinho para quem cair nele pela primeira vez.
+Para cada episódio: "ep", "titulo" (até 60 caracteres), "fala" (o texto exato que vai ser narrado), "gancho" (texto grande na tela nos 2 primeiros segundos, até 6 palavras), "legenda" (1ª linha "${titulo} · Parte X/${n}" ou um gancho; 2 a 4 linhas curtas; CTA para seguir e não perder a próxima parte; sem hashtags), "hashtags" (3 a 5, numa string).
+Responda APENAS com JSON: {"episodios":[{"ep":1,"titulo":"","fala":"","gancho":"","legenda":"","hashtags":""}]}`;
+    try {
+        await consumirEst('ia', 1);
+        const r = await iaEstudio(pedido, { json: true, max: Math.min(16000, 1500 + n * (palavrasEp * 2 + 400)) });
+        const tx = (v, k) => String(v || '').trim().slice(0, k);
+        let eps = (Array.isArray(r.episodios) ? r.episodios : []).filter(e => e && tx(e.fala, 6000).length > 10).slice(0, n)
+            .map((e, i) => ({ ep: i + 1, titulo: tx(e.titulo, 90) || `${titulo} · Parte ${i + 1}`, fala: tx(e.fala, 6000), gancho: tx(e.gancho, 60), legenda: tx(e.legenda, 2000), hashtags: tx(e.hashtags, 300) || '#lideranca #serie', seg: Math.round(palavrasDe(e.fala) / PALAVRAS_SEG_SERIE) }));
+        if (eps.length < n) return { episodios: dividirSerieLocal(titulo, roteiro, n, dur), aviso: 'A IA não devolveu todos os episódios: dividi pelas frases do roteiro.' };
+        return { episodios: eps };
+    } catch (e) { return { episodios: dividirSerieLocal(titulo, roteiro, n, dur), aviso: 'A IA não respondeu (' + e.message.slice(0, 90) + '): dividi pelas frases do roteiro.' }; }
+}
+const serieJson = async s => {
+    const d = jsPiloto(s.dados), ids = (d.episodios || []).map(e => e.item_id).filter(Boolean);
+    const its = ids.length ? await dbAll(`SELECT p.id, p.status, p.video_url, p.capa, p.erro, p.robo_id, r.status AS robo_status, r.quando AS robo_quando, r.permalink FROM piloto_itens p LEFT JOIN robo_posts r ON r.id = p.robo_id WHERE p.id IN (${ids.map(() => '?').join(',')})`, ids).catch(() => []) : [];
+    d.episodios = (d.episodios || []).map((e, i) => Object.assign({}, e, { quando: quandoEpisodioSerie(d, i), item: its.find(x => x.id === e.item_id) || null }));
+    return { id: s.id, titulo: s.titulo, status: s.status, criado_em: s.criado_em, ...d };
+};
+async function serieDoDono(req, res) { const s = await dbGet(`SELECT * FROM series_ig WHERE id = ? AND dono = ?`, [req.params.id, donoAtualEst()]).catch(() => null); if (!s) res.status(404).json({ error: 'Série não encontrada.' }); return s; }
+function cfgSerieDoCorpo(b, d) {
+    d = d || {};
+    if (b.eps !== undefined) d.eps = Math.max(2, Math.min(30, Number(b.eps) || 5));
+    if (b.dur !== undefined) d.dur = Math.max(15, Math.min(90, Number(b.dur) || 45));
+    if (['video', 'gravar'].includes(b.modo)) d.modo = b.modo;
+    if (typeof b.voz === 'string') d.voz = b.voz.slice(0, 120);
+    if (['auto', 'aprovar'].includes(b.postar)) d.postar = b.postar;
+    if (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(b.hora || ''))) d.hora = b.hora;
+    if (b.intervalo !== undefined) d.intervalo = Math.max(1, Math.min(14, Number(b.intervalo) || 1));
+    if (b.inicio !== undefined) d.inicio = /^\d{4}-\d{2}-\d{2}$/.test(b.inicio) ? b.inicio : '';
+    if (b.musica !== undefined) d.musica = !!b.musica;
+    return d;
+}
+app.get('/api/admin/estudio/series', requireRole('admin', 'estudio'), async (req, res) => {
+    const l = await dbAll(`SELECT * FROM series_ig WHERE dono = ? ORDER BY id DESC LIMIT 30`, [donoAtualEst()]).catch(() => []);
+    res.json({ series: await Promise.all(l.map(serieJson)), ia: iaDisponivelMt() });
+});
+app.post('/api/admin/estudio/series', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(), b = req.body || {}, titulo = String(b.titulo || '').trim().slice(0, 80), roteiro = String(b.roteiro || '').trim().slice(0, 20000);
+    if (titulo.length < 3) return res.status(400).json({ error: 'Dê um nome para a série.' });
+    if (palavrasDe(roteiro) < 30) return res.status(400).json({ error: 'Escreva o roteiro da série (pelo menos algumas frases).' });
+    const d = cfgSerieDoCorpo(b, { eps: 5, dur: 45, modo: 'video', voz: 'minha', postar: 'auto', hora: '19:00', intervalo: 1, inicio: '', musica: true });
+    d.roteiro = roteiro;
+    try {
+        const r = await ALS_EST.run({ dono }, () => dividirSerie(dono, titulo, roteiro, d.eps, d.dur));
+        d.episodios = r.episodios; d.aviso = r.aviso || '';
+        const id = await new Promise((ok, ko) => db.run(`INSERT INTO series_ig (dono, titulo, dados, status) VALUES (?, ?, ?, 'rascunho')`, [dono, titulo, JSON.stringify(d)], function (e) { e ? ko(e) : ok(this.lastID); }));
+        res.json({ serie: await serieJson(await dbGet(`SELECT * FROM series_ig WHERE id = ?`, [id])), message: `✂️ Série dividida em ${d.episodios.length} episódios. Revise as falas e clique em 🎬 Produzir.` });
+    } catch (e) { if (e.limite) return erroLimiteEst(res, e); res.status(400).json({ error: e.message }); }
+});
+app.put('/api/admin/estudio/series/:id', requireRole('admin', 'estudio'), async (req, res) => {
+    const s = await serieDoDono(req, res); if (!s) return; const b = req.body || {}, d = cfgSerieDoCorpo(b, jsPiloto(s.dados));
+    if (Array.isArray(b.episodios)) b.episodios.forEach((e, i) => { const ep = (d.episodios || [])[i]; if (!ep || (ep.item_id && ep.produzido)) return; ['titulo', 'fala', 'gancho', 'legenda', 'hashtags'].forEach(k => { if (typeof e[k] === 'string') ep[k] = e[k].slice(0, k === 'fala' ? 6000 : 2000); }); ep.seg = Math.round(palavrasDe(ep.fala) / PALAVRAS_SEG_SERIE); });
+    const titulo = typeof b.titulo === 'string' && b.titulo.trim().length >= 3 ? b.titulo.trim().slice(0, 80) : s.titulo;
+    db.run(`UPDATE series_ig SET titulo = ?, dados = ? WHERE id = ?`, [titulo, JSON.stringify(d), s.id], () => {});
+    // episódios já na fila do robô: atualiza a data se mudou o calendário
+    if (d.postar === 'auto') (d.episodios || []).forEach((e, i) => { if (e.item_id) db.run(`UPDATE robo_posts SET quando = ? WHERE id = (SELECT robo_id FROM piloto_itens WHERE id = ?) AND status = 'agendado'`, [quandoEpisodioSerie(d, i), e.item_id]); });
+    res.json({ serie: await serieJson(await dbGet(`SELECT * FROM series_ig WHERE id = ?`, [s.id])), message: '💾 Série salva.' });
+});
+app.post('/api/admin/estudio/series/:id/redividir', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(), s = await serieDoDono(req, res); if (!s) return; const d = cfgSerieDoCorpo(req.body || {}, jsPiloto(s.dados));
+    if ((d.episodios || []).some(e => e.item_id)) return res.status(400).json({ error: 'A série já começou a ser produzida. Crie uma nova para dividir de outro jeito.' });
+    if (typeof (req.body || {}).roteiro === 'string' && palavrasDe(req.body.roteiro) >= 30) d.roteiro = req.body.roteiro.slice(0, 20000);
+    const r = await ALS_EST.run({ dono }, () => dividirSerie(dono, s.titulo, d.roteiro, d.eps, d.dur)); d.episodios = r.episodios; d.aviso = r.aviso || '';
+    db.run(`UPDATE series_ig SET dados = ? WHERE id = ?`, [JSON.stringify(d), s.id], () => {});
+    res.json({ serie: await serieJson(await dbGet(`SELECT * FROM series_ig WHERE id = ?`, [s.id])), message: `✂️ Dividida de novo em ${d.episodios.length} episódios.` });
+});
+// produz um episódio (vídeo narrado com cenas reais) e, no automático, agenda na data dele
+async function produzirEpisodioSerie(dono, serieId, idx) {
+    const s = await dbGet(`SELECT * FROM series_ig WHERE id = ?`, [serieId]); const d = jsPiloto(s.dados), ep = d.episodios[idx];
+    const it = await dbGet(`SELECT * FROM piloto_itens WHERE id = ?`, [ep.item_id]); if (!it) return;
+    const job = { status: 'trabalhando', t: Date.now() };
+    try {
+        const mv = await lerMinhaVozEst(dono), vc = await lerVozConfigEst();
+        const voz = d.voz && d.voz !== 'minha' ? d.voz : (mv && mv.voice_id && vc.elevenlabs ? 'eleven:' + mv.voice_id : '');
+        await criarPostIaEst(job, { dono, userId: await criadorPiloto(dono), roteiro: ep.fala, tema: '', duracao: d.dur, voz, velocidade: 0, musica: d.musica !== false, destino: 'nada', base: await baseRobo(), ganchoFixo: idx === 0 ? (ep.gancho || s.titulo) : `PARTE ${ep.ep}/${d.episodios.length}${ep.gancho && !/^parte/i.test(ep.gancho) ? ' · ' + ep.gancho : ''}` });
+        const di = jsPiloto(it.dados); di.creditos = job.creditos || []; di.aviso = job.aviso || '';
+        await atualizarItemPiloto(it.id, { status: 'aprovar', video_url: job.videoUrl, capa: job.capa || '', projeto_id: job.projetoId || null, dados: JSON.stringify(di), erro: null });
+        if (d.postar === 'auto') await agendarItemPiloto(await dbGet(`SELECT * FROM piloto_itens WHERE id = ?`, [it.id]), quandoEpisodioSerie(d, idx));
+    } catch (e) { await atualizarItemPiloto(it.id, { status: 'erro', erro: 'Não consegui produzir: ' + e.message.slice(0, 300) }); }
+}
+const PRODUZINDO_SERIE = new Set();
+app.post('/api/admin/estudio/series/:id/produzir', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(), s = await serieDoDono(req, res); if (!s) return; const d = cfgSerieDoCorpo(req.body || {}, jsPiloto(s.dados));
+    if (PRODUZINDO_SERIE.has(s.id)) return res.status(400).json({ error: 'Já estou produzindo esta série.' });
+    if (d.modo === 'video' && !(await ffmpegDisponivel())) return res.status(400).json({ error: 'O servidor não tem o ffmpeg para montar os vídeos.' });
+    salvarBasePublicaEst(baseUrlPublicaDpo(req));
+    const fazer = [];
+    for (const [i, ep] of (d.episodios || []).entries()) {
+        const ja = ep.item_id ? await dbGet(`SELECT status FROM piloto_itens WHERE id = ?`, [ep.item_id]).catch(() => null) : null;
+        if (ja && !['erro', 'descartado'].includes(ja.status)) continue;
+        const dados = { serie: s.id, serieTitulo: s.titulo, ep: ep.ep, total: d.episodios.length, titulo: ep.titulo, roteiro: ep.fala, gancho: ep.gancho, legenda: ep.legenda, hashtags: ep.hashtags, quando: quandoEpisodioSerie(d, i), como_gravar: `Episódio ${ep.ep} de ${d.episodios.length} da série "${s.titulo}". Grave em ~${d.dur} s, no mesmo cenário e enquadramento dos outros episódios (a série fica com cara de série).` };
+        const novo = await new Promise((ok, ko) => db.run(`INSERT INTO piloto_itens (dono, dia, tipo, status, dados) VALUES (?, ?, 'episodio', ?, ?)`, [dono, diaBrRobo(Date.now()), d.modo === 'video' ? 'gerando' : 'gravar', JSON.stringify(dados)], function (e) { e ? ko(e) : ok(this.lastID); }));
+        ep.item_id = novo; ep.produzido = true; fazer.push(i);
+    }
+    db.run(`UPDATE series_ig SET dados = ?, status = 'produzindo' WHERE id = ?`, [JSON.stringify(d), s.id], () => {});
+    if (!fazer.length) return res.json({ message: 'Todos os episódios já foram produzidos.' });
+    res.json({ message: d.modo === 'video' ? `🎬 Produzindo ${fazer.length} episódio(s) com ${d.voz === 'minha' || !d.voz ? 'a sua voz' : 'a voz escolhida'}… leva de 2 a 5 minutos cada. ${d.postar === 'auto' ? 'Cada um entra na fila na data dele.' : 'Depois é só aprovar.'}` : `🎥 ${fazer.length} roteiro(s) de episódio na aba 🎬 Roteiros. Grave e envie: ${d.postar === 'auto' ? 'cada um entra na fila na data dele.' : 'depois é só aprovar.'}` });
+    if (d.modo !== 'video') return;
+    PRODUZINDO_SERIE.add(s.id);
+    ALS_EST.run({ dono }, async () => { try { for (const i of fazer) await produzirEpisodioSerie(dono, s.id, i); } finally { PRODUZINDO_SERIE.delete(s.id); db.run(`UPDATE series_ig SET status = 'pronta' WHERE id = ?`, [s.id]); } }).catch(() => {});
+});
+app.delete('/api/admin/estudio/series/:id', requireRole('admin', 'estudio'), async (req, res) => {
+    const s = await serieDoDono(req, res); if (!s) return; const d = jsPiloto(s.dados);
+    for (const ep of d.episodios || []) if (ep.item_id) { const it = await dbGet(`SELECT robo_id FROM piloto_itens WHERE id = ?`, [ep.item_id]).catch(() => null); if (it && it.robo_id) db.run(`DELETE FROM robo_posts WHERE id = ? AND status IN ('agendado', 'rascunho', 'erro')`, [it.robo_id]); db.run(`UPDATE piloto_itens SET status = 'descartado' WHERE id = ? AND (robo_id IS NULL OR robo_id NOT IN (SELECT id FROM robo_posts WHERE status IN ('publicado', 'publicando')))`, [ep.item_id]); }
+    db.run(`DELETE FROM series_ig WHERE id = ?`, [s.id], () => res.json({ message: 'Série excluída (episódios já publicados continuam no Instagram).' }));
 });
 // cabeçalho da Central do Instagram: foto, @, números e bio (1 chamada, guardado por 10 min)
 const CACHE_PERFIL_IG = new Map();
