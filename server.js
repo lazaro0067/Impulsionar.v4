@@ -18453,7 +18453,7 @@ app.get('/api/admin/estudio/instagram/login', requireRole('admin', 'estudio'), a
     for (const [k, v] of ESTADOS_IG) if (v.ate < Date.now()) ESTADOS_IG.delete(k);
     const u = new URL('https://www.instagram.com/oauth/authorize');
     u.searchParams.set('client_id', c.id); u.searchParams.set('redirect_uri', redirectIg(base)); u.searchParams.set('response_type', 'code');
-    u.searchParams.set('scope', 'instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights,instagram_business_manage_comments');
+    u.searchParams.set('scope', 'instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights,instagram_business_manage_comments,instagram_business_manage_messages');
     u.searchParams.set('state', state); u.searchParams.set('enable_fb_login', 'false');
     res.json({ url: u.toString() });
 });
@@ -19484,7 +19484,7 @@ async function planoDiaPiloto(dono, cfg, nF, nR) {
     const pedido = `PILOTO_DIA — conteúdo de hoje para o Instagram.
 NICHO E PÚBLICO: ${cfg.nicho || 'liderança, gestão de pessoas e operação logística (líderes, supervisores, gestores e quem quer crescer na carreira)'}
 ${desemp}
-${usadas.length ? 'FRASES JÁ USADAS (não repita nem parafraseie):\n' + usadas.slice(0, 40).map(f => '- ' + f).join('\n') : ''}
+${(cfg.temasGestor || []).length ? 'TEMAS PRIORITÁRIOS DESTA SEMANA (decididos pelo gestor a partir dos números do perfil): ' + cfg.temasGestor.join(' · ') + '\n' : ''}${cfg.ctaGestor ? 'CHAMADA PADRÃO DAS LEGENDAS DESTA SEMANA: ' + cfg.ctaGestor + '\n' : ''}${usadas.length ? 'FRASES JÁ USADAS (não repita nem parafraseie):\n' + usadas.slice(0, 40).map(f => '- ' + f).join('\n') : ''}
 ${nF ? `1) ${nF} FRASE(S) para o formato que está viralizando: filmagem REAL e calma (estrada no pôr do sol, chuva na janela, cidade à noite, caminhão na estrada, armazém) com UMA frase curta escrita na tela, sem narração, 10 a 14 segundos.
 COMO ACHAR AS FRASES: pesquise na internet (Instagram, TikTok, Pinterest, X, matérias sobre posts virais) as MENSAGENS que estão em alta AGORA — frases e reflexões que tiveram muito alcance, curtidas e compartilhamentos em posts de liderança, trabalho, carreira, disciplina e vida. Escolha as melhores e ADAPTE cada uma: reescreva com outras palavras, no tom do perfil e trazendo para a realidade da liderança e da operação (time, turno, entrega, resultado). Nunca copie o texto igual. Se a ideia for de um autor conhecido, ponha o crédito no fim da legenda ("Inspirado em: Nome").
 A frase É o post: faz a pessoa parar, se identificar e mandar para alguém. Até 22 palavras, linguagem simples, com contraste ou virada no final. Seja CRIATIVO e varie: frase de virada ("Não é X. É Y."), verdade incômoda, pergunta que provoca, comparação do dia a dia da operação, lição de quem começou de baixo. Nada de clichê de coach, nada de erro de português, nada de frase genérica que serve para qualquer perfil.
@@ -20124,6 +20124,228 @@ app.delete('/api/admin/estudio/series/:id', requireRole('admin', 'estudio'), asy
     for (const ep of d.episodios || []) if (ep.item_id) { const it = await dbGet(`SELECT robo_id FROM piloto_itens WHERE id = ?`, [ep.item_id]).catch(() => null); if (it && it.robo_id) db.run(`DELETE FROM robo_posts WHERE id = ? AND status IN ('agendado', 'rascunho', 'erro')`, [it.robo_id]); db.run(`UPDATE piloto_itens SET status = 'descartado' WHERE id = ? AND (robo_id IS NULL OR robo_id NOT IN (SELECT id FROM robo_posts WHERE status IN ('publicado', 'publicando')))`, [ep.item_id]); }
     db.run(`DELETE FROM series_ig WHERE id = ?`, [s.id], () => res.json({ message: 'Série excluída (episódios já publicados continuam no Instagram).' }));
 });
+// ============================================================
+// 🧠 GESTOR DO INSTAGRAM: lê os números todo dia, decide e ajusta o piloto sozinho, responde comentários e Direct,
+// persegue a meta de seguidores e diz o que só você pode fazer. Tudo pela API oficial (sem seguir/curtir em massa: o
+// Instagram bane conta que faz isso por robô).
+// ============================================================
+db.run(`CREATE TABLE IF NOT EXISTS ig_gestor_log (id INTEGER PRIMARY KEY AUTOINCREMENT, dono INTEGER DEFAULT 0, dia TEXT, tipo TEXT, conteudo TEXT, criado_em DATETIME DEFAULT CURRENT_TIMESTAMP)`);
+db.run(`CREATE TABLE IF NOT EXISTS ig_dms (id TEXT PRIMARY KEY, dono INTEGER DEFAULT 0, conversa TEXT, autor_id TEXT, autor TEXT, texto TEXT, criado_em TEXT, status TEXT DEFAULT 'novo', resposta TEXT, respondido_em TEXT, motivo TEXT)`);
+const CFG_GESTOR_PADRAO = { ativo: false, metaSeguidores: 300, horaLeitura: '06:10', autoAjuste: true, ultimoDia: '',
+    dm: { ativo: false, modo: 'auto', ia: true, limiteHora: 20, sobre: '', regras: [{ chave: 'MENTORIA', resposta: 'Que bom que você chamou! 🙌 A mentoria é para líderes que querem fazer o time crescer de verdade. Me conta: hoje você lidera quantas pessoas e qual é o seu maior desafio com o time?' }] } };
+async function cfgGestor(dono) { const r = await dbGet(`SELECT value FROM integration_settings WHERE key = ?`, [chaveIgEst('gestor_cfg', dono)]).catch(() => null); let c = {}; try { c = JSON.parse((r && r.value) || '{}'); } catch (e) {} const o = Object.assign({}, CFG_GESTOR_PADRAO, c); o.dm = Object.assign({}, CFG_GESTOR_PADRAO.dm, c.dm || {}); return o; }
+function salvarCfgGestor(dono, c) { return new Promise(ok => db.run(`INSERT INTO integration_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [chaveIgEst('gestor_cfg', dono), JSON.stringify(c)], () => ok())); }
+const mediaArr = l => { const v = l.filter(x => isFinite(x) && x !== null); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
+// painel: meta do mês, semana × semana anterior, formato e horário que mais rendem
+async function painelGestor(dono, cfg) {
+    const out = { meta: cfg.metaSeguidores };
+    const mes = diaBrRobo(Date.now()).slice(0, 7);
+    const snaps = await dbAll(`SELECT dia, seguidores FROM ig_snapshots WHERE dono = ? ORDER BY dia`, [dono]).catch(() => []);
+    const hoje = snaps[snaps.length - 1], iniMes = snaps.find(s => s.dia >= mes + '-01') || null, antesMes = [...snaps].reverse().find(s => s.dia < mes + '-01');
+    const base = antesMes || iniMes;
+    if (hoje && base) {
+        const ganho = hoje.seguidores - base.seguidores, diaDoMes = Number(diaBrRobo(Date.now()).slice(8)), diasMes = new Date(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0).getDate();
+        Object.assign(out, { seguidores: hoje.seguidores, ganhoMes: ganho, projecao: Math.round(ganho / Math.max(1, diaDoMes) * diasMes), ritmoNecessario: Math.max(0, Math.round((cfg.metaSeguidores - ganho) / Math.max(1, diasMes - diaDoMes + 1) * 10) / 10), diaDoMes, diasMes });
+    }
+    const s7 = snaps.slice(-8); if (s7.length >= 2) out.ganho7 = s7[s7.length - 1].seguidores - s7[0].seguidores;
+    out.serie = snaps.slice(-30).map(s => ({ dia: s.dia, v: s.seguidores }));
+    try {
+        const { posts = [] } = await lerPerfilIg(dono), agora = Date.now();
+        const eng = p => (Number(p.curtidas) || 0) + 2 * (Number(p.comentarios) || 0) + 3 * (Number(p.salvos) || 0) + 3 * (Number(p.compartilhamentos) || 0);
+        const vis = p => Number(p.views) || Number(p.alcance) || null;
+        const sem = (a, b) => posts.filter(p => { const t = agora - new Date(p.data); return t >= a * 86400000 && t < b * 86400000; });
+        const w1 = sem(0, 7), w0 = sem(7, 14);
+        out.semana = { posts: w1.length, views: mediaArr(w1.map(vis)), eng: mediaArr(w1.map(eng)) }; out.semanaAnterior = { posts: w0.length, views: mediaArr(w0.map(vis)), eng: mediaArr(w0.map(eng)) };
+        const top = posts.slice().sort((a, b) => (vis(b) || eng(b)) - (vis(a) || eng(a)));
+        out.melhores = top.slice(0, 3).map(p => ({ legenda: String(p.legenda || '').split('\n')[0].slice(0, 100), views: vis(p), eng: eng(p), tipo: p.tipo, link: p.link, capa: p.capa }));
+        out.piores = top.slice(-3).reverse().map(p => ({ legenda: String(p.legenda || '').split('\n')[0].slice(0, 100), views: vis(p), eng: eng(p), tipo: p.tipo }));
+        const porHora = {}; posts.forEach(p => { const h = horaBrRobo(p.data).getUTCHours(), v = vis(p) || eng(p) * 10; (porHora[h] = porHora[h] || []).push(v); });
+        out.horas = Object.entries(porHora).map(([h, l]) => ({ h: Number(h), media: mediaArr(l), n: l.length })).filter(x => x.n >= 2).sort((a, b) => b.media - a.media).slice(0, 4);
+        out.postsTexto = top.slice(0, 12).map(p => `- ${p.tipo} ${new Date(p.data).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'short', hour: '2-digit', minute: '2-digit' })} · ${vis(p) ?? '?'} views · ${p.curtidas ?? 0} curt · ${p.comentarios ?? 0} coment · ${p.salvos ?? 0} salv · ${p.compartilhamentos ?? 0} comp · "${String(p.legenda || '').replace(/\s+/g, ' ').slice(0, 90)}"`).join('\n');
+    } catch (e) { out.erroPosts = e.message; }
+    // formato que mais rende (posts do piloto com números de 24 h)
+    const pubs = await dbAll(`SELECT r.metricas, p.tipo FROM robo_posts r LEFT JOIN piloto_itens p ON p.robo_id = r.id WHERE r.dono = ? AND r.status = 'publicado' AND r.metricas LIKE '%"h24"%' AND r.publicado_em > ?`, [dono, new Date(Date.now() - 30 * 86400000).toISOString()]).catch(() => []);
+    const pf = {}; pubs.forEach(x => { const m = jsPiloto(x.metricas).h24 || {}, k = x.tipo || 'outro', v = alcancePiloto(m); if (v !== null) (pf[k] = pf[k] || []).push(v); });
+    const nomeF = { frase: 'vídeo de frase', meu: 'vídeo seu', roteiro: 'roteiro narrado', episodio: 'série', outro: 'outros' };
+    out.formatos = Object.entries(pf).map(([k, l]) => ({ formato: nomeF[k] || k, media: mediaArr(l), n: l.length })).sort((a, b) => b.media - a.media);
+    const c7 = new Date(Date.now() - 7 * 86400000).toISOString();
+    out.comentarios7 = ((await dbGet(`SELECT COUNT(*) AS n FROM ig_comentarios WHERE dono = ? AND status = 'respondido' AND respondido_em > ?`, [dono, c7]).catch(() => null)) || {}).n || 0;
+    out.dms7 = ((await dbGet(`SELECT COUNT(*) AS n FROM ig_dms WHERE dono = ? AND status = 'respondido' AND respondido_em > ?`, [dono, c7]).catch(() => null)) || {}).n || 0;
+    out.atencao = ((await dbGet(`SELECT (SELECT COUNT(*) FROM ig_comentarios WHERE dono = ? AND status = 'atencao') + (SELECT COUNT(*) FROM ig_dms WHERE dono = ? AND status = 'atencao') AS n`, [dono, dono]).catch(() => null)) || {}).n || 0;
+    return out;
+}
+// lê e age: decide horários, quantidade, formato e temas; ajusta o piloto; deixa as tarefas que só você pode fazer
+async function lerEAgirGestor(dono, manual) {
+    const cfg = await cfgGestor(dono), pc = await cfgPiloto(dono), painel = await painelGestor(dono, cfg);
+    let dec = null, aviso = '';
+    const horasDados = (painel.horas || []).map(x => String(x.h).padStart(2, '0') + ':' + (x.h < 10 ? '40' : '10'));
+    if (iaDisponivelMt()) {
+        try {
+            await consumirEst('ia', 1);
+            const pedido = `GESTOR_IG — você é o gestor do Instagram deste perfil e responde pelo crescimento. Leia os números e DECIDA o plano dos próximos dias.
+META: +${cfg.metaSeguidores} seguidores neste mês. ${painel.ganhoMes !== undefined ? `Até agora: ${painel.ganhoMes >= 0 ? '+' : ''}${painel.ganhoMes} (dia ${painel.diaDoMes} de ${painel.diasMes}), projeção do mês: ${painel.projecao}, ritmo necessário: ${painel.ritmoNecessario}/dia.` : 'Ainda sem histórico de seguidores.'}
+ÚLTIMOS 7 DIAS: ${painel.semana ? `${painel.semana.posts} posts · média ${painel.semana.views ?? '?'} views · engajamento médio ${painel.semana.eng ?? '?'}` : 'sem dados'} | 7 DIAS ANTES: ${painel.semanaAnterior ? `${painel.semanaAnterior.posts} posts · média ${painel.semanaAnterior.views ?? '?'} views · engajamento ${painel.semanaAnterior.eng ?? '?'}` : 'sem dados'}
+HORÁRIOS QUE MAIS RENDEM (dados do perfil): ${(painel.horas || []).map(x => `${x.h}h → ${x.media} (${x.n} posts)`).join(' · ') || 'sem dados suficientes'}
+FORMATOS DO PILOTO (alcance médio em 24 h): ${(painel.formatos || []).map(f => `${f.formato}: ${f.media} (${f.n})`).join(' · ') || 'sem dados ainda'}
+POSTS RECENTES (do melhor para o pior):
+${painel.postsTexto || 'sem dados'}
+CONFIGURAÇÃO ATUAL DO PILOTO: horários ${(pc.horarios || []).join(', ')} · ${pc.roteirosDia} roteiro(s)/dia · nicho: ${pc.nicho || 'liderança e operação'}
+Decida com base nos números (não em achismo). Para crescer seguidores, priorize o que gera compartilhamento e salvamento (alcance para não seguidores) e o que leva ao perfil.
+Responda APENAS com JSON:
+{"diagnostico":"3 frases diretas: o que está funcionando, o que não está e por quê","horarios":["HH:MM", "..."] (2 a 6 horários de postagem por dia, apoiados nos dados; se não houver dados, use 07:40, 12:10 e 18:40),"roteirosDia":0,"formato_foco":"frase|narrado|meu|serie","temas":["3 a 6 temas/ângulos que o piloto deve priorizar esta semana"],"cta":"chamada padrão para as legendas desta semana (ex.: seguir o perfil para a parte 2, comentar MENTORIA)","acoes_voce":["3 tarefas práticas que SÓ o dono pode fazer hoje (gravar algo específico, story, responder alguém, collab), com o porquê"],"alerta":"vazio ou um alerta importante"}`;
+            dec = await iaEstudio(pedido, { json: true, max: 2500 }); delete dec.__fontes;
+        } catch (e) { aviso = 'A IA não respondeu (' + e.message.slice(0, 80) + '): usei a leitura dos números.'; }
+    } else aviso = 'Sem IA: usei a leitura dos números.';
+    if (!dec) { // leitura pelos números
+        const atrasado = painel.ritmoNecessario && painel.ganhoMes !== undefined && painel.projecao < cfg.metaSeguidores;
+        dec = { diagnostico: `${painel.semana && painel.semanaAnterior && painel.semana.views && painel.semanaAnterior.views ? (painel.semana.views >= painel.semanaAnterior.views ? 'As visualizações subiram na semana.' : 'As visualizações caíram na semana.') : 'Ainda poucos dados de visualização.'} ${atrasado ? `No ritmo atual o mês fecha em +${painel.projecao}, abaixo da meta de +${cfg.metaSeguidores}.` : 'O ritmo de seguidores está dentro da meta.'} ${painel.formatos && painel.formatos[0] ? `O formato que mais rende é ${painel.formatos[0].formato}.` : ''}`,
+            horarios: horasDados.length >= 2 ? horasDados.slice(0, atrasado ? 4 : 3) : (pc.horarios && pc.horarios.length ? pc.horarios : ['07:40', '12:10', '18:40']), roteirosDia: pc.roteirosDia, temas: [], cta: '', acoes_voce: ['Grave 1 vídeo seu falando para a câmera (30 a 45 s) sobre o assunto do post que mais rendeu e suba em 📤 Subir vídeos.', 'Poste 3 stories hoje: bastidor da operação, uma enquete e o post novo.', 'Responda as mensagens marcadas como atenção.'], alerta: '' };
+    }
+    const hs = [...new Set((Array.isArray(dec.horarios) ? dec.horarios : []).map(h => String(h).trim()).filter(h => /^([01]\d|2[0-3]):[0-5]\d$/.test(h)))].sort().slice(0, 6);
+    const mud = [];
+    if (cfg.autoAjuste) {
+        const p = await cfgPiloto(dono);
+        if (hs.length >= 2 && hs.join(',') !== (p.horarios || []).join(',')) { mud.push(`horários ${(p.horarios || []).join(', ')} → ${hs.join(', ')}`); p.horarios = hs; p.frasesDia = hs.length; }
+        const rd = Math.max(0, Math.min(2, Number(dec.roteirosDia))); if (isFinite(rd) && dec.roteirosDia !== undefined && rd !== p.roteirosDia) { mud.push(`roteiros por dia ${p.roteirosDia} → ${rd}`); p.roteirosDia = rd; }
+        const temas = (Array.isArray(dec.temas) ? dec.temas : []).map(t => String(t).slice(0, 120)).filter(Boolean).slice(0, 6); if (temas.length) { p.temasGestor = temas; mud.push('temas da semana atualizados'); }
+        if (dec.cta) { p.ctaGestor = String(dec.cta).slice(0, 200); }
+        if (cfg.ativo && !p.ativo) { p.ativo = true; mud.push('piloto ligado'); }
+        if (p.aprovacao !== 'auto' && cfg.ativo) { p.aprovacao = 'auto'; mud.push('piloto postando sozinho'); }
+        await salvarCfgPiloto(dono, p);
+    }
+    const reg = { diagnostico: String(dec.diagnostico || '').slice(0, 800), horarios: hs, roteirosDia: dec.roteirosDia, formato_foco: dec.formato_foco || '', temas: (dec.temas || []).slice(0, 6), cta: String(dec.cta || '').slice(0, 200), acoes_voce: (Array.isArray(dec.acoes_voce) ? dec.acoes_voce : []).map(x => String(x).slice(0, 300)).slice(0, 5), alerta: String(dec.alerta || '').slice(0, 300), mudancas: mud, aviso, painel: { ganhoMes: painel.ganhoMes, projecao: painel.projecao, meta: cfg.metaSeguidores, semana: painel.semana } };
+    await new Promise(ok => db.run(`INSERT INTO ig_gestor_log (dono, dia, tipo, conteudo) VALUES (?, ?, 'leitura', ?)`, [dono, diaBrRobo(Date.now()), JSON.stringify(reg)], () => ok()));
+    avisarRobo(dono, '🧠 Gestor: leitura de hoje', (reg.alerta || reg.diagnostico || 'Plano do dia pronto.').slice(0, 110) + (reg.acoes_voce.length ? ` · ${reg.acoes_voce.length} tarefa(s) para você` : ''));
+    return reg;
+}
+// ---------- Direct: responde quem chama (palavra-chave e IA) ----------
+const semAcento = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+async function buscarDmsIg(dono, cfg) {
+    const ig = await lerIgEst(dono); if (!ig.userId || !ig.token) return 0;
+    const eu = euIg(ig);
+    let convs;
+    try { convs = (await igEst('GET', `/${eu}/conversations`, { platform: 'instagram', fields: 'id,updated_time,participants,messages.limit(6){id,created_time,from,message}', limit: '20' }, ig.token)).data || []; }
+    catch (e) { if (/permission|scope|access|OAuth|not authorized/i.test(e.message)) { cfg.dm.erro = 'Reconecte o Instagram (aba Conexão) para liberar o Direct ao sistema.'; await salvarCfgGestor(dono, cfg); } throw e; }
+    if (cfg.dm.erro) { cfg.dm.erro = ''; await salvarCfgGestor(dono, cfg); }
+    const meuId = String(ig.userId), meuNome = String(ig.username || '').toLowerCase(); let novos = 0;
+    for (const c of convs) {
+        const msgs = ((c.messages || {}).data || []);
+        const ultima = msgs[0]; if (!ultima || !ultima.from) continue;
+        const deMim = String(ultima.from.id) === meuId || String(ultima.from.username || '').toLowerCase() === meuNome; if (deMim) continue; // a última já é minha: conversa respondida
+        if (Date.now() - new Date(ultima.created_time) > 23 * 3600000) continue; // fora da janela de 24 h do Instagram
+        const ok = await new Promise(r => db.run(`INSERT OR IGNORE INTO ig_dms (id, dono, conversa, autor_id, autor, texto, criado_em, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'novo')`, [ultima.id, dono, c.id, ultima.from.id, ultima.from.username || '', String(ultima.message || '').slice(0, 1000), ultima.created_time], function () { r(this.changes > 0); }));
+        if (ok) novos++;
+    }
+    return novos;
+}
+async function enviarDmIg(dono, dm, texto) {
+    const ig = await lerIgEst(dono);
+    await igEst('POST', `/${euIg(ig)}/messages`, { recipient: JSON.stringify({ id: dm.autor_id }), message: JSON.stringify({ text: String(texto).slice(0, 1000) }) }, ig.token);
+    await new Promise(ok => db.run(`UPDATE ig_dms SET status = 'respondido', resposta = ?, respondido_em = ? WHERE id = ?`, [texto, new Date().toISOString(), dm.id], () => ok()));
+}
+const RODANDO_DM = new Set();
+async function cicloDmIg(dono, forcar) {
+    if (RODANDO_DM.has(dono)) return { ocupado: true }; RODANDO_DM.add(dono);
+    try {
+        const cfg = await cfgGestor(dono); if (!cfg.dm.ativo && !forcar) return { desligado: true };
+        const novos = await buscarDmsIg(dono, cfg);
+        const pend = await dbAll(`SELECT * FROM ig_dms WHERE dono = ? AND status = 'novo' AND criado_em > ? ORDER BY criado_em LIMIT 20`, [dono, new Date(Date.now() - 23 * 3600000).toISOString()]).catch(() => []);
+        let resp = 0, sug = 0;
+        const ultimaHora = async () => ((await dbGet(`SELECT COUNT(*) AS n FROM ig_dms WHERE dono = ? AND status = 'respondido' AND respondido_em > ?`, [dono, new Date(Date.now() - 3600000).toISOString()]).catch(() => null)) || {}).n || 0;
+        const semRegra = [];
+        for (const m of pend) {
+            const regra = (cfg.dm.regras || []).find(r => r.chave && semAcento(m.texto).includes(semAcento(r.chave)));
+            if (regra) {
+                if (cfg.dm.modo === 'auto' && cfg.dm.ativo && (await ultimaHora()) < cfg.dm.limiteHora) { try { await enviarDmIg(dono, m, regra.resposta); resp++; } catch (e) { db.run(`UPDATE ig_dms SET status = 'sugerido', resposta = ?, motivo = ? WHERE id = ?`, [regra.resposta, 'erro: ' + e.message.slice(0, 100), m.id]); } }
+                else { db.run(`UPDATE ig_dms SET status = 'sugerido', resposta = ?, motivo = ? WHERE id = ?`, [regra.resposta, 'palavra-chave ' + regra.chave, m.id]); sug++; }
+            } else semRegra.push(m);
+        }
+        if (semRegra.length && cfg.dm.ia && iaDisponivelMt()) {
+            await ALS_EST.run({ dono }, () => consumirEst('ia', 1));
+            const pc = await cfgPiloto(dono);
+            const pedido = `Você responde o Direct do Instagram deste perfil (${pc.nicho || 'liderança e operação'}). Objetivo: conversa humana que gera relacionamento e, quando fizer sentido, leva para a mentoria.
+${cfg.dm.sobre ? 'SOBRE O QUE O PERFIL OFERECE (use só isto, não invente preço nem promessa): ' + cfg.dm.sobre + '\n' : ''}Para cada mensagem: resposta curta (1 a 3 frases), específica, no tom do perfil, com UMA pergunta que continue a conversa. Classifique:
+- "responder": elogio, dúvida, interesse, pedido de conteúdo, "oi".
+- "atencao": proposta comercial, parceria, imprensa, reclamação, assunto pessoal/sensível, pedido de preço exato — o dono responde.
+- "ignorar": spam, golpe, link suspeito.
+MENSAGENS:
+${semRegra.map(m => `[${m.id}] @${m.autor || 'pessoa'}: ${String(m.texto).replace(/\s+/g, ' ').slice(0, 400)}`).join('\n')}
+Responda APENAS com JSON: {"respostas":[{"id":"","acao":"responder|atencao|ignorar","resposta":"","motivo":""}]}`;
+            try {
+                const r = await ALS_EST.run({ dono }, () => iaEstudio(pedido, { json: true, max: 2500 }));
+                for (const s of (Array.isArray(r.respostas) ? r.respostas : [])) {
+                    const m = semRegra.find(x => x.id === String(s.id)); if (!m) continue; const txt = String(s.resposta || '').trim();
+                    if (s.acao === 'ignorar') { db.run(`UPDATE ig_dms SET status = 'ignorado', motivo = ? WHERE id = ?`, [s.motivo || 'spam', m.id]); continue; }
+                    if (s.acao !== 'responder' || !txt) { db.run(`UPDATE ig_dms SET status = 'atencao', resposta = ?, motivo = ? WHERE id = ?`, [txt, s.motivo || 'revisar', m.id]); continue; }
+                    if (cfg.dm.modo === 'auto' && cfg.dm.ativo && (await ultimaHora()) < cfg.dm.limiteHora) { try { await enviarDmIg(dono, m, txt); resp++; await new Promise(z => setTimeout(z, 3000 + Math.random() * 6000)); } catch (e) { db.run(`UPDATE ig_dms SET status = 'sugerido', resposta = ?, motivo = ? WHERE id = ?`, [txt, 'erro: ' + e.message.slice(0, 100), m.id]); } }
+                    else { db.run(`UPDATE ig_dms SET status = 'sugerido', resposta = ?, motivo = ? WHERE id = ?`, [txt, s.motivo || '', m.id]); sug++; }
+                }
+            } catch (e) {}
+        }
+        return { novos, respondidos: resp, sugeridos: sug };
+    } finally { RODANDO_DM.delete(dono); }
+}
+async function donosGestor() { const l = await dbAll(`SELECT key, value FROM integration_settings WHERE key LIKE 'gestor_cfg%'`).catch(() => []); return l.map(r => ({ dono: Number(String(r.key).split(':')[1] || 0), c: jsPiloto(r.value) })); }
+setInterval(async () => {
+    for (const { dono, c } of await donosGestor()) {
+        if (c.dm && c.dm.ativo) await cicloDmIg(dono).catch(e => console.warn('Direct IG:', e.message));
+        if (!c.ativo) continue;
+        try {
+            const cfg = await cfgGestor(dono), dia = diaBrRobo(Date.now());
+            if (cfg.ultimoDia === dia || horaAgoraBr() < (cfg.horaLeitura || '06:10')) continue;
+            cfg.ultimoDia = dia; await salvarCfgGestor(dono, cfg);
+            await ALS_EST.run({ dono }, () => lerEAgirGestor(dono));
+        } catch (e) { console.warn('Gestor IG:', e.message); }
+    }
+}, 3 * 60 * 1000);
+// ---------- rotas ----------
+app.get('/api/admin/estudio/gestor', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(), cfg = await cfgGestor(dono);
+    const [pc, rb, it, ig] = await Promise.all([cfgPiloto(dono), cfgRobo(dono), cfgInteracaoIg(dono), lerIgEst(dono)]);
+    const painel = await painelGestor(dono, cfg).catch(e => ({ erro: e.message }));
+    const log = (await dbAll(`SELECT id, dia, conteudo, criado_em FROM ig_gestor_log WHERE dono = ? ORDER BY id DESC LIMIT 10`, [dono]).catch(() => [])).map(r => ({ id: r.id, dia: r.dia, criado_em: r.criado_em, ...jsPiloto(r.conteudo) }));
+    const dms = await dbAll(`SELECT * FROM ig_dms WHERE dono = ? ORDER BY CASE status WHEN 'atencao' THEN 0 WHEN 'sugerido' THEN 1 WHEN 'novo' THEN 2 ELSE 3 END, criado_em DESC LIMIT 40`, [dono]).catch(() => []);
+    res.json({ cfg, painel, log, dms, ia: iaDisponivelMt(), instagram: !!(ig.userId && ig.token), status: { piloto: !!pc.ativo, pilotoAuto: pc.aprovacao === 'auto', robo: rb.ativo !== false, comentarios: !!it.ativo, comentariosAuto: it.modo === 'auto', dm: !!cfg.dm.ativo } });
+});
+app.put('/api/admin/estudio/gestor/config', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(), b = req.body || {}, c = await cfgGestor(dono);
+    if (b.metaSeguidores !== undefined) c.metaSeguidores = Math.max(10, Math.min(100000, Number(b.metaSeguidores) || 300));
+    if (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(b.horaLeitura || ''))) c.horaLeitura = b.horaLeitura;
+    if (b.autoAjuste !== undefined) c.autoAjuste = !!b.autoAjuste;
+    if (b.dm) { const d = b.dm; if (d.ativo !== undefined) c.dm.ativo = !!d.ativo; if (['auto', 'aprovar'].includes(d.modo)) c.dm.modo = d.modo; if (d.ia !== undefined) c.dm.ia = !!d.ia; if (typeof d.sobre === 'string') c.dm.sobre = d.sobre.slice(0, 1500);
+        if (Array.isArray(d.regras)) c.dm.regras = d.regras.map(r => ({ chave: String(r.chave || '').trim().slice(0, 40), resposta: String(r.resposta || '').trim().slice(0, 900) })).filter(r => r.chave && r.resposta).slice(0, 15); }
+    await salvarCfgGestor(dono, c); res.json({ cfg: c, message: '💾 Gestor salvo.' });
+});
+// liga (ou desliga) tudo de uma vez: gestor, piloto postando sozinho, robô, respostas a comentários e Direct
+app.post('/api/admin/estudio/gestor/ligar', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(), ativo = !!(req.body || {}).ativo, c = await cfgGestor(dono);
+    if (ativo && !(await lerIgEst(dono)).token) return res.status(400).json({ error: 'Conecte o Instagram primeiro.' });
+    c.ativo = ativo; c.dm.ativo = ativo; if (ativo) { c.ultimoDia = ''; } await salvarCfgGestor(dono, c);
+    if (ativo) {
+        const p = await cfgPiloto(dono); p.ativo = true; p.aprovacao = 'auto'; if (!p.ultimoDia && horaAgoraBr() >= p.horaCriar) p.ultimoDia = diaBrRobo(Date.now()); await salvarCfgPiloto(dono, p);
+        const r = await cfgRobo(dono); r.ativo = true; await salvarCfgRobo(dono, r);
+        const i = await cfgInteracaoIg(dono); i.ativo = true; i.modo = 'auto'; await salvarCfgInteracaoIg(dono, i);
+        salvarBasePublicaEst(baseUrlPublicaDpo(req));
+        ALS_EST.run({ dono }, () => lerEAgirGestor(dono, true)).catch(e => console.warn('Gestor:', e.message));
+    }
+    res.json({ message: ativo ? '🧠 Gestor ligado: piloto postando sozinho, robô ligado, comentários e Direct respondidos. A primeira leitura sai em instantes.' : '⏸️ Gestor desligado (o piloto e o robô continuam como estão; desligue lá se quiser).' });
+});
+app.post('/api/admin/estudio/gestor/ler', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(); try { const r = await lerEAgirGestor(dono, true); res.json({ leitura: r, message: '🧠 Leitura feita' + (r.mudancas.length ? ': ' + r.mudancas.join(' · ') : '.') }); } catch (e) { if (e.limite) return erroLimiteEst(res, e); res.status(400).json({ error: e.message }); }
+});
+app.post('/api/admin/estudio/gestor/dms/verificar', requireRole('admin', 'estudio'), async (req, res) => {
+    try { const r = await cicloDmIg(donoAtualEst(), true); res.json({ message: r.ocupado ? 'Já estou olhando o Direct…' : `${r.novos || 0} mensagem(ns) nova(s) · ${r.respondidos || 0} respondida(s) · ${r.sugeridos || 0} para você revisar.` }); }
+    catch (e) { res.status(400).json({ error: /permission|scope|OAuth|not authorized/i.test(e.message) ? 'O Instagram ainda não liberou o Direct para o sistema. Reconecte o Instagram na aba Conexão (aceite a permissão de mensagens).' : e.message }); }
+});
+app.post('/api/admin/estudio/gestor/dms/:id/:acao(responder|ignorar)', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(), m = await dbGet(`SELECT * FROM ig_dms WHERE id = ? AND dono = ?`, [req.params.id, dono]).catch(() => null);
+    if (!m) return res.status(404).json({ error: 'Mensagem não encontrada.' });
+    if (req.params.acao === 'ignorar') { db.run(`UPDATE ig_dms SET status = 'ignorado' WHERE id = ?`, [m.id]); return res.json({ ok: true }); }
+    const txt = String((req.body || {}).resposta || m.resposta || '').trim(); if (!txt) return res.status(400).json({ error: 'Escreva a resposta.' });
+    if (Date.now() - new Date(m.criado_em) > 24 * 3600000) return res.status(400).json({ error: 'Passou de 24 h: o Instagram só deixa responder pelo app do celular.' });
+    try { await enviarDmIg(dono, m, txt); res.json({ ok: true, message: 'Mensagem enviada no Direct ✅' }); } catch (e) { res.status(400).json({ error: 'O Instagram recusou: ' + e.message }); }
+});
+
 // cabeçalho da Central do Instagram: foto, @, números e bio (1 chamada, guardado por 10 min)
 const CACHE_PERFIL_IG = new Map();
 app.get('/api/admin/estudio/instagram/perfil-resumo', requireRole('admin', 'estudio'), async (req, res) => {
