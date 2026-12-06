@@ -2306,7 +2306,7 @@
       <div class="link-esqueci"><a href="#" onclick="mostrarEsqueciSenha(); return false;">Esqueci minha senha</a></div>
       <div class="link-esqueci"><a href="#" onclick="mostrarCadastroCandidato(); return false;">Sou candidato — cadastrar meu currículo</a></div>
       <button type="button" class="lg-app" id="btn-app-login" onclick="appInstalar()"><span>📲</span><div><b>Baixar o app Impulsionar</b><small>Instale no celular: ícone na tela inicial, abre em tela cheia</small></div></button>
-      <div class="lg-versao">Impulsionar V4 · atualização 05/12</div>
+      <div class="lg-versao">Impulsionar V4 · atualização 06/12</div>
     </form>
     <form id="form-esqueci-senha" class="oculto">
       <p style="font-size:13px; color:var(--cinza-500); margin:-8px 0 16px;">Informe o e-mail cadastrado. Vamos enviar um link para redefinir sua senha.</p>
@@ -30338,7 +30338,7 @@ function pilQuando(iso) { if (!iso) return ''; return new Date(iso).toLocaleStri
 const PIL_ROT = { acima: ['🔥 acima da média', '#16a34a'], media: ['➖ na média', '#64748b'], abaixo: ['📉 abaixo da média', '#dc2626'] };
 function pilDesenhar(el) {
   el = el || document.getElementById('igc-corpo'); const d = PIL.d, c = d.cfg;
-  const itens = d.itens || [], aprovar = itens.filter(i => ['aprovar', 'gerando', 'erro'].includes(i.status) && i.tipo === 'frase' || (i.tipo === 'roteiro' && ['aprovar', 'gerando'].includes(i.status)));
+  const itens = d.itens || [], aprovar = itens.filter(i => ['aprovar', 'gerando', 'erro'].includes(i.status) && (i.tipo === 'frase' || i.tipo === 'meu') || (i.tipo === 'roteiro' && ['aprovar', 'gerando'].includes(i.status)));
   const gravar = itens.filter(i => i.tipo === 'roteiro' && i.status === 'gravar'), agendados = itens.filter(i => i.status === 'agendado');
   const chk = [[d.instagram, 'Instagram conectado', 'igcIr(\'conexao\')', 'Conectar'], [d.ia, d.ia ? 'IA conectada (pesquisa as mensagens em alta, escreve frases, legendas e roteiros)' : d.iaRecusada ? 'IA: a chave cadastrada foi recusada (inválida ou sem crédito na Anthropic)' : 'IA não conectada: sem ela o piloto só usa as frases que você escrever', "irPara('chavesIntegracoes')", 'Conectar a IA'], [(c.biblioteca || []).length || d.banco, (c.biblioteca || []).length ? `Filmagens: ${(c.biblioteca || []).length} vídeo(s) seus${d.banco ? ' + banco de vídeos reais' : ''}` : d.banco ? 'Filmagens: banco de vídeos reais (Pexels/Pixabay)' : 'Filmagens: envie vídeos seus abaixo ou conecte o banco de vídeos', '', ''],
     [d.robo.ativo, d.robo.ativo ? 'Robô ligado (é ele que publica nos horários do piloto)' : 'Robô pausado: nada é publicado até ligar', 'igcIr(\'robo\')', 'Ajustar'], [d.comentarios, d.comentarios ? 'Respostas aos comentários ligadas (conversa na 1ª hora empurra o alcance)' : 'Respostas aos comentários desligadas: ligue para o agente conversar na 1ª hora (empurra o alcance)', 'pilLigarComentarios()', 'Ligar']];
@@ -30351,12 +30351,14 @@ function pilDesenhar(el) {
         <button class="btn-secundario" ${d.gerando ? 'disabled' : ''} onclick="pilGerar(this)">${d.gerando ? '⏳ Criando…' : '⚡ Criar o de hoje agora'}</button></div>
     </div>
     ${!d.ia ? `<div class="igc-card pil-alerta">⚠️ <b>${d.iaRecusada ? 'A chave da IA foi recusada' : 'A IA não está conectada'}.</b> Sem ela o piloto não pesquisa as mensagens em alta nem escreve as legendas. <button class="igc-pri" onclick="irPara('chavesIntegracoes')">🔑 Conectar a IA</button></div>` : ''}
-    <div class="igc-abas pil-abas">${[['hoje', `📥 Para aprovar (${aprovar.length})`], ['gravar', `🎬 Roteiros (${gravar.length})`], ['acomp', '📈 Acompanhamento'], ['config', '⚙️ Configurar'], ['bib', `🎞️ Minhas filmagens (${(c.biblioteca || []).length})`]].map(([k, r]) => `<button class="${PIL.aba === k ? 'on' : ''}" onclick="PIL.aba='${k}';pilDesenhar()">${r}</button>`).join('')}</div>
+    <div class="igc-abas pil-abas">${[['hoje', `📥 Para aprovar (${aprovar.length})`], ['gravar', `🎬 Roteiros (${gravar.length})`], ['acomp', '📈 Acompanhamento'], ['meus', '📤 Subir vídeos'], ['voz', d.minhaVoz ? '🎙️ Minha voz ✅' : '🎙️ Minha voz'], ['config', '⚙️ Configurar'], ['bib', `🎞️ Filmagens (${(c.biblioteca || []).length})`]].map(([k, r]) => `<button class="${PIL.aba === k ? 'on' : ''}" onclick="PIL.aba='${k}';pilDesenhar()">${r}</button>`).join('')}</div>
     ${PIL.aba === 'hoje' ? `
       ${aprovar.length ? `<div class="pil-grid">${aprovar.map(pilCartao).join('')}</div>` : `<div class="igc-card msg-vazio" style="text-align:center;">Nada esperando aprovação. ${c.ativo ? `O próximo lote sai às ${escapeHtml(c.horaCriar)}.` : 'Ligue o piloto ou clique em <b>⚡ Criar o de hoje agora</b>.'}</div>`}
       ${agendados.length ? `<div class="igc-card"><h3>⏰ Aprovados (na fila do robô)</h3>${agendados.slice(0, 10).map(i => `<div class="pil-linha">${i.capa ? `<img src="${escapeHtml(i.capa)}" alt="">` : '<span class="pil-mini">🎬</span>'}<div><b>${escapeHtml((i.dados.frase || i.dados.titulo || '').slice(0, 90))}</b><small>${i.robo ? (i.robo.status === 'publicado' ? '✅ publicado' : i.robo.status === 'erro' ? '⚠️ ' + escapeHtml(i.robo.erro || 'erro') : '⏰ ' + pilQuando(i.robo.quando)) : ''}</small></div>${i.robo && i.robo.permalink ? `<a class="btn-secundario btn-sm" href="${escapeHtml(i.robo.permalink)}" target="_blank" rel="noopener">Ver ↗</a>` : `<button class="btn-secundario btn-sm" onclick="pilDescartar(${i.id})">Tirar da fila</button>`}</div>`).join('')}</div>` : ''}` : ''}
     ${PIL.aba === 'gravar' ? (gravar.length ? gravar.map(pilRoteiro).join('') : '<div class="igc-card msg-vazio" style="text-align:center;">Nenhum roteiro esperando. Os novos chegam junto com o lote do dia.</div>') : ''}
     ${PIL.aba === 'acomp' ? pilAcomp() : ''}
+    ${PIL.aba === 'meus' ? pilMeus() : ''}
+    ${PIL.aba === 'voz' ? pilVoz() : ''}
     ${PIL.aba === 'config' ? `<div class="igc-card pil-cfg">
       <div class="pil-chk">${chk.map(([ok, txt, fn, bt]) => `<div class="${ok ? 'ok' : 'nao'}"><span>${ok ? '✅' : '⚠️'}</span><span>${escapeHtml(txt)}</span>${!ok && fn ? `<button class="btn-secundario btn-sm" onclick="${fn}">${bt}</button>` : ok && fn && bt === 'Ajustar' ? `<button class="btn-secundario btn-sm" onclick="${fn}">${bt}</button>` : ''}</div>`).join('')}</div>
       <div class="pil-form">
@@ -30367,6 +30369,7 @@ function pilDesenhar(el) {
         <label>Publicação${sel('pil-ap', c.aprovacao, [['aprovar', '✋ espera a minha aprovação'], ['auto', '🤖 agenda sozinho']])}</label>
         <label>Reforço com story${sel('pil-rf', c.reforco, [['baixo', 'quando o alcance vier baixo'], ['sempre', 'sempre, 2 h depois'], ['nunca', 'nunca']])}</label>
         <label>Filmagens${sel('pil-fv', c.fonteVisual, [['auto', 'as minhas primeiro, depois o banco'], ['banco', 'só o banco de vídeos reais']])}</label>
+        <label>Voz dos vídeos narrados${sel('pil-voz', c.voz || 'minha', [['minha', d.minhaVoz ? '🎙️ Minha voz (clonada)' : '🎙️ Minha voz (ainda não aprendida)'], ['pt-BR-AntonioNeural', 'Voz da IA (Antônio)']])}</label>
         <label>Música de fundo${sel('pil-mu', c.musica ? 1 : 0, [[1, 'sim (livre de direitos)'], [0, 'não (coloco no app)']])}</label>
         <label class="pil-larga">Nicho e público<textarea id="pil-nicho" rows="2" placeholder="Ex.: liderança e operação logística para supervisores e gestores">${escapeHtml(c.nicho || '')}</textarea></label>
         <label class="pil-larga">Filmagens que combinam com você (opcional)<input id="pil-vis" value="${escapeHtml(c.visuais || '')}" placeholder="Ex.: estrada no pôr do sol, caminhão na estrada, armazém, chuva na janela"></label>
@@ -30384,17 +30387,18 @@ function pilDesenhar(el) {
 }
 function pilCartao(i) {
   const d = i.dados || {};
-  if (i.status === 'gerando') return `<div class="igc-card pil-item"><div class="pil-vid pil-gerando"><span>⏳</span><small>${i.tipo === 'roteiro' ? 'A IA está narrando e montando…' : 'Montando o vídeo…'}</small></div><div class="pil-txt"><b>${escapeHtml(d.frase || d.titulo || '')}</b></div></div>`;
-  if (i.status === 'erro') return `<div class="igc-card pil-item"><div class="pil-vid pil-gerando"><span>⚠️</span></div><div class="pil-txt"><b>${escapeHtml(d.frase || '')}</b><p class="pil-erro">${escapeHtml(i.erro || 'Erro')}</p><div class="pil-acoes"><button class="btn-secundario btn-sm" onclick="pilRefazer(${i.id})">🔄 Tentar de novo</button><button class="btn-secundario btn-sm" onclick="pilDescartar(${i.id})">🗑️ Descartar</button></div></div></div>`;
+  if (i.status === 'gerando') return `<div class="igc-card pil-item"><div class="pil-vid pil-gerando"><span>⏳</span><small>${i.tipo === 'roteiro' ? 'A IA está narrando e montando…' : i.tipo === 'meu' ? 'A IA está assistindo e escrevendo a legenda…' : 'Montando o vídeo…'}</small></div><div class="pil-txt"><b>${escapeHtml(d.frase || d.titulo || '')}</b></div></div>`;
+  if (i.status === 'erro') return `<div class="igc-card pil-item"><div class="pil-vid pil-gerando"><span>⚠️</span></div><div class="pil-txt"><b>${escapeHtml(d.frase || '')}</b><p class="pil-erro">${escapeHtml(i.erro || 'Erro')}</p><div class="pil-acoes"><button class="btn-secundario btn-sm" onclick="${i.tipo === 'meu' ? 'pilRelegendar' : 'pilRefazer'}(${i.id})">🔄 Tentar de novo</button><button class="btn-secundario btn-sm" onclick="pilDescartar(${i.id})">🗑️ Descartar</button></div></div></div>`;
   return `<div class="igc-card pil-item" id="pil-i${i.id}">
     <div class="pil-vid"><video src="${escapeHtml(i.video_url)}" ${i.capa ? `poster="${escapeHtml(i.capa)}"` : ''} controls playsinline preload="none"></video></div>
     <div class="pil-txt">${d.frase ? `<b class="pil-frase">“${escapeHtml(d.frase)}”</b>` : `<b>${escapeHtml(d.titulo || '')}</b>`}
+      ${d.aviso ? `<small class="pil-erro">${escapeHtml(d.aviso)}</small>` : ''}${d.meu ? `<small class="pil-pq">📤 Vídeo seu${d.transcricao ? ' · a IA ouviu a sua fala' : ''}</small>` : ''}
       ${d.origem ? `<small class="pil-pq">🔥 Adaptado de: ${escapeHtml(d.origem)}</small>` : ''}${d.por_que ? `<small class="pil-pq">🧠 ${escapeHtml(d.por_que)}</small>` : ''}
       <label>Legenda<textarea id="pil-leg${i.id}" rows="6">${escapeHtml(d.legenda || '')}</textarea></label>
       <label>Hashtags<input id="pil-tag${i.id}" value="${escapeHtml(d.hashtags || '')}"></label>
       ${(d.creditos || []).length ? `<small class="pil-pq">Vai no fim da legenda: ${escapeHtml(d.creditos.join(' · '))}</small>` : ''}
       <div class="pil-acoes"><button class="igc-pri" onclick="pilAprovar(${i.id}, 'auto', this)">✅ Aprovar (melhor horário)</button><button class="btn-secundario btn-sm" onclick="pilAprovar(${i.id}, 'agora', this)">🚀 Postar agora</button>
-        ${i.tipo === 'frase' ? `<button class="btn-secundario btn-sm" onclick="pilRefazer(${i.id})">🔄 Outra filmagem</button>` : ''}
+        ${i.tipo === 'frase' ? `<button class="btn-secundario btn-sm" onclick="pilRefazer(${i.id})">🔄 Outra filmagem</button>` : ''}${i.tipo === 'meu' ? `<button class="btn-secundario btn-sm" onclick="pilRelegendar(${i.id})">✍️ Outra legenda</button>` : ''}
         <a class="btn-secundario btn-sm" href="${escapeHtml(i.video_url)}" download="impulsionar-${i.id}.mp4">⬇️ Baixar</a><button class="btn-secundario btn-sm" onclick="pilCopiar(${i.id})">📋 Copiar legenda</button><button class="btn-secundario btn-sm" onclick="pilDescartar(${i.id})">🗑️</button></div></div></div>`;
 }
 function pilRoteiro(i) {
@@ -30411,6 +30415,48 @@ function pilRoteiro(i) {
       <button class="btn-secundario btn-sm" onclick="pilNarrar(${i.id})">🤖 Virar vídeo narrado pela IA</button><button class="btn-secundario btn-sm" onclick="pilSalvarItem(${i.id})">💾 Salvar</button><button class="btn-secundario btn-sm" onclick="pilCopiar(${i.id}, true)">📋 Copiar roteiro</button><button class="btn-secundario btn-sm" onclick="pilDescartar(${i.id})">🗑️</button></div>
     <div class="pil-nota" id="pil-up${i.id}"></div></div>`;
 }
+function pilMeus() {
+  const d = PIL.d, meus = (d.itens || []).filter(i => i.tipo === 'meu').slice(0, 20);
+  const st = i => i.status === 'gerando' ? '⏳ a IA está assistindo e escrevendo a legenda…' : i.status === 'aprovar' ? '📥 pronto para aprovar' : i.status === 'agendado' ? (i.robo ? (i.robo.status === 'publicado' ? '✅ publicado' : '⏰ ' + pilQuando(i.robo.quando)) : '⏰ na fila') : i.status === 'erro' ? '⚠️ ' + (i.erro || 'erro') : i.status;
+  return `<div class="igc-card"><h3>📤 Subir vídeos para a fila</h3>
+    <p class="pil-nota">Suba um ou vários vídeos seus. A IA <b>ouve o que você fala</b>${d.transcricao ? '' : ' (conecte a transcrição em 🔑 Chaves e integrações para ela ouvir a fala; sem isso, ela entende pelas imagens)'}, <b>assiste as cenas</b> e escreve a legenda e as hashtags. ${d.cfg.aprovacao === 'auto' ? 'Depois o vídeo entra sozinho no próximo horário livre do piloto.' : 'Depois é só aprovar em 📥 Para aprovar.'}</p>
+    <label class="pil-larga" style="display:block;font-size:12.5px;font-weight:700;color:#334155;margin-bottom:8px;">Recado para a IA (opcional)<input id="pil-meu-instr" style="width:100%;margin-top:4px;font:inherit;font-size:14px;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;box-sizing:border-box;" placeholder="Ex.: chamar para a mentoria · falar da palestra de sexta · tom mais emocional"></label>
+    <label class="igc-pri" style="display:inline-block;cursor:pointer;">📤 Escolher vídeos<input type="file" accept="video/*" multiple hidden onchange="pilEnviarMeus(this.files, this)"></label>
+    <div id="pil-meu-st" class="pil-nota"></div>
+    ${meus.length ? meus.map(i => `<div class="pil-linha">${i.capa ? `<img src="${escapeHtml(i.capa)}" alt="">` : '<span class="pil-mini">🎬</span>'}<div><b>${escapeHtml((i.dados.titulo || i.dados.nome || 'Meu vídeo').slice(0, 90))}</b><small>${escapeHtml(st(i))}</small></div>${i.status === 'aprovar' ? `<button class="btn-secundario btn-sm" onclick="PIL.aba='hoje';pilDesenhar()">Ver</button>` : ''}</div>`).join('') : ''}
+  </div>`;
+}
+function pilVoz() {
+  const d = PIL.d, v = d.minhaVoz;
+  return `<div class="igc-card"><h3>🎙️ Minha voz</h3>
+    ${!d.elevenlabs ? `<div class="pil-alerta" style="margin-bottom:10px;">⚠️ A clonagem de voz é feita pela <b>ElevenLabs</b> (plano Starter ou maior). Conecte a chave em 🔑 Chaves e integrações. <button class="igc-pri" onclick="irPara('chavesIntegracoes')">🔑 Conectar</button></div>` : ''}
+    ${v ? `<p>✅ A IA já fala com a sua voz · aprendida ${v.fonte === 'instagram' ? 'pelos seus Reels' : 'pelas suas gravações'} (${v.amostras || 0} amostra(s), ${v.segundos || 0} s de fala) · ${pilQuando(v.atualizado)}</p>` : '<p>A IA ainda não aprendeu a sua voz. Os vídeos narrados usam a voz padrão.</p>'}
+    <p class="pil-nota">📲 <b>Aprender pelo meu Instagram:</b> o sistema baixa os seus Reels pela conexão oficial, separa só a sua fala (tira música e ruído${d.transcricao ? ' e pula vídeo que só tem música' : ''}) e treina a sua voz. Leva de 2 a 6 minutos.</p>
+    <div class="pil-acoes"><button class="igc-pri" ${d.elevenlabs ? '' : 'disabled'} onclick="pilVozInstagram(this)">📲 ${v ? 'Aprender de novo pelo meu Instagram' : 'Aprender a minha voz pelo Instagram'}</button>${v && v.pacote ? `<a class="btn-secundario btn-sm" href="${escapeHtml(v.pacote)}" download="minha-voz.mp3">⬇️ Baixar o áudio limpo</a>` : ''}</div>
+    <div id="pil-voz-st" class="pil-nota"></div>
+    ${v ? `<div style="margin-top:12px;"><label style="font-size:12.5px;font-weight:700;color:#334155;display:block;">🎧 Ouvir como ficou<textarea id="pil-voz-txt" rows="2" style="width:100%;margin-top:4px;font:inherit;font-size:14px;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;box-sizing:border-box;">Fala, liderança! Hoje eu quero te mostrar por que o seu time copia o que você faz, e não o que você fala.</textarea></label><div class="pil-acoes" style="margin-top:6px;"><button class="btn-secundario btn-sm" onclick="pilVozTeste(this)">▶️ Falar com a minha voz</button><audio id="pil-voz-audio" controls style="height:36px;display:none;"></audio></div></div>` : ''}
+    <p class="pil-nota" style="margin-top:12px;">💡 <b>Para ficar idêntica:</b> a clonagem rápida chega muito perto com 1 a 5 minutos de fala limpa. Para ficar igual de verdade, use a <b>Clonagem Profissional</b> da ElevenLabs (plano Creator): baixe o áudio limpo acima, suba em elevenlabs.io › Voices › Professional Voice Clone (pede 30 min ou mais de fala e uma verificação com a sua voz) e depois escolha essa voz em ⚙️ Configurar › Voz.</p>
+  </div>`;
+}
+async function pilEnviarMeus(files, inp) {
+  const st = document.getElementById('pil-meu-st'), l = [...(files || [])], vids = [], instr = (document.getElementById('pil-meu-instr') || {}).value || '';
+  for (const [k, f] of l.entries()) { try { const up = await evEnviarArquivo(f, p => { if (st) st.textContent = `Enviando ${k + 1}/${l.length}… ${Math.round(p * 100)}%`; }, { preparar: true }); if (up && up.url) vids.push({ url: up.url, nome: f.name.replace(/\.[^.]+$/, '').slice(0, 60) }); } catch (e) { mostrarToast(f.name + ': ' + e.message, true); } }
+  if (st) st.textContent = ''; if (inp) inp.value = '';
+  if (!vids.length) return;
+  try { const r = await api('/api/admin/estudio/piloto/meus-videos', { method: 'POST', body: JSON.stringify({ videos: vids, instrucao: instr }) }); mostrarToast(r.message); pilRecarregar(); } catch (e) { mostrarToast(e.message, true); }
+}
+async function pilRelegendar(id) { const instr = prompt('Quer dar um recado para a IA? (opcional)', ''); if (instr === null) return; try { const r = await api(`/api/admin/estudio/piloto/itens/${id}/relegendar`, { method: 'POST', body: JSON.stringify({ instrucao: instr }) }); mostrarToast(r.message); pilRecarregar(); } catch (e) { mostrarToast(e.message, true); } }
+async function pilVozInstagram(bt) {
+  const st = document.getElementById('pil-voz-st'); if (bt) bt.disabled = true;
+  try {
+    const { id } = await api('/api/admin/estudio/minha-voz/instagram', { method: 'POST', body: '{}' });
+    for (let k = 0; k < 240; k++) { await new Promise(r => setTimeout(r, 3000)); const j = await api('/api/admin/estudio/minha-voz/instagram/' + id); if (st) st.textContent = j.etapa ? '⏳ ' + j.etapa : '';
+      if (j.status === 'pronto') { mostrarToast(`🎙️ Pronto! A IA aprendeu a sua voz com ${j.voz.amostras} Reels (${j.voz.segundos} s de fala).`); pilRecarregar(); return; }
+      if (j.status === 'erro') { if (st) st.textContent = ''; mostrarToast(j.erro, true); break; } }
+  } catch (e) { mostrarToast(e.message, true); }
+  if (bt) bt.disabled = false;
+}
+async function pilVozTeste(bt) { if (bt) bt.disabled = true; try { const r = await api('/api/admin/estudio/minha-voz/teste', { method: 'POST', body: JSON.stringify({ texto: (document.getElementById('pil-voz-txt') || {}).value || '' }) }); const a = document.getElementById('pil-voz-audio'); if (a) { a.src = r.url; a.style.display = ''; a.play().catch(() => {}); } } catch (e) { mostrarToast(e.message, true); } finally { if (bt) bt.disabled = false; } }
 function pilAcomp() {
   const l = PIL.d.acompanhamento || [];
   const n = v => v === undefined || v === null ? '—' : igcNum(v);
@@ -30425,7 +30471,7 @@ async function pilLigar(v) { try { const r = await api('/api/admin/estudio/pilot
 async function pilSalvar(bt) {
   const v = id => (document.getElementById(id) || {}).value;
   const hs = [...document.querySelectorAll('#pil-hs input')].map(x => x.value).filter(Boolean); if (!hs.length) { mostrarToast('Cadastre pelo menos 1 horário de postagem.', true); return; }
-  const b = { horaCriar: v('pil-hora'), horarios: hs, frasesDia: hs.length, roteirosDia: Number(v('pil-nr')), roteiroModo: v('pil-rm'), aprovacao: v('pil-ap'), reforco: v('pil-rf'), fonteVisual: v('pil-fv'), musica: v('pil-mu') === '1', nicho: v('pil-nicho'), visuais: v('pil-vis'), frasesProprias: v('pil-frases') };
+  const b = { horaCriar: v('pil-hora'), horarios: hs, frasesDia: hs.length, roteirosDia: Number(v('pil-nr')), roteiroModo: v('pil-rm'), aprovacao: v('pil-ap'), reforco: v('pil-rf'), fonteVisual: v('pil-fv'), voz: v('pil-voz'), musica: v('pil-mu') === '1', nicho: v('pil-nicho'), visuais: v('pil-vis'), frasesProprias: v('pil-frases') };
   if (bt) bt.disabled = true;
   try { const r = await api('/api/admin/estudio/piloto/config', { method: 'PUT', body: JSON.stringify(b) }); mostrarToast('💾 Configuração salva.'); PIL.d.cfg = r.cfg; pilDesenhar(); } catch (e) { mostrarToast(e.message, true); } finally { if (bt) bt.disabled = false; }
 }

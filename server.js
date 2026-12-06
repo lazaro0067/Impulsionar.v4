@@ -19605,7 +19605,9 @@ async function narrarRoteiroPiloto(dono, cfg, id) {
     await atualizarItemPiloto(id, { status: 'gerando', erro: null });
     const job = { status: 'trabalhando', t: Date.now() };
     try {
-        await criarPostIaEst(job, { dono, userId: await criadorPiloto(dono), roteiro: d.roteiro, tema: '', duracao: 40, voz: '', velocidade: 0, musica: cfg.musica !== false, destino: 'nada', base: await baseRobo(), inspiracao: d.inspiracao || '' });
+        const mv = await lerMinhaVozEst(dono), vc = await lerVozConfigEst();
+        const voz = cfg.voz && cfg.voz !== 'minha' ? cfg.voz : (mv && mv.voice_id && vc.elevenlabs ? 'eleven:' + mv.voice_id : '');
+        await criarPostIaEst(job, { dono, userId: await criadorPiloto(dono), roteiro: d.roteiro, tema: '', duracao: 40, voz, velocidade: 0, musica: cfg.musica !== false, destino: 'nada', base: await baseRobo(), inspiracao: d.inspiracao || '' });
         if (!d.legenda && job.legenda) d.legenda = job.legenda; if (!d.hashtags && job.hashtags) d.hashtags = job.hashtags; d.creditos = job.creditos || []; d.narrado = true;
         await atualizarItemPiloto(id, { status: 'aprovar', video_url: job.videoUrl, capa: job.capa || '', projeto_id: job.projetoId || null, dados: JSON.stringify(d) });
         if (cfg.aprovacao === 'auto') await agendarItemPiloto(await dbGet(`SELECT * FROM piloto_itens WHERE id = ?`, [id]));
@@ -19709,7 +19711,9 @@ app.get('/api/admin/estudio/piloto', requireRole('admin', 'estudio'), async (req
     const roboIds = itens.map(i => i.robo_id).filter(Boolean);
     const robos = roboIds.length ? await dbAll(`SELECT id, status, quando, permalink, erro FROM robo_posts WHERE id IN (${roboIds.map(() => '?').join(',')})`, roboIds).catch(() => []) : [];
     const acomp = await dbAll(`SELECT id, tipo, legenda, midias, publicado_em, permalink, metricas, reforco, origem FROM robo_posts WHERE dono = ? AND status = 'publicado' AND tipo != 'story' AND publicado_em > ? ORDER BY publicado_em DESC LIMIT 20`, [dono, new Date(Date.now() - 14 * 86400000).toISOString()]).catch(() => []);
-    res.json({ cfg: Object.assign({}, cfg, { usadosBanco: undefined }), gerando: GERANDO_PILOTO.has(dono), ia: iaDisponivelMt(), iaRecusada: !!ANTHROPIC_API_KEY && !iaDisponivelMt(), master: req.user.role === 'admin', instagram: !!(ig.userId && ig.token), banco: !!(bc.pexels || bc.pixabay),
+    const mvz = await lerMinhaVozEst(dono), vzc = await lerVozConfigEst(), trc = await cfgTranscricaoEst();
+    res.json({ minhaVoz: mvz && mvz.voice_id ? { nome: mvz.nome, segundos: mvz.segundos, amostras: mvz.amostras, fonte: mvz.fonte || 'gravacao', pacote: mvz.pacote || '', atualizado: mvz.atualizado } : null, elevenlabs: !!vzc.elevenlabs, transcricao: !!trc.chave,
+        cfg: Object.assign({}, cfg, { usadosBanco: undefined }), gerando: GERANDO_PILOTO.has(dono), ia: iaDisponivelMt(), iaRecusada: !!ANTHROPIC_API_KEY && !iaDisponivelMt(), master: req.user.role === 'admin', instagram: !!(ig.userId && ig.token), banco: !!(bc.pexels || bc.pixabay),
         robo: { ativo: robo.ativo !== false, postsDia: robo.postsDia, horarios: robo.horarios && robo.horarios.length ? robo.horarios : hor.horarios, fonte: robo.horarios && robo.horarios.length ? 'voce' : hor.fonte },
         comentarios: !!inter.ativo, itens: itens.map(r => Object.assign(itemPilotoJson(r), { robo: robos.find(x => x.id === r.robo_id) || null })),
         acompanhamento: acomp.map(p => { let mi = []; try { mi = JSON.parse(p.midias || '[]'); } catch (e) {} return { id: p.id, tipo: p.tipo, titulo: (jsPiloto(p.metricas).frase || (p.legenda || '').split('\n')[0] || '').slice(0, 120), capa: (mi[0] || {}).thumb || '', publicado_em: p.publicado_em, permalink: p.permalink, metricas: jsPiloto(p.metricas), reforco: jsPiloto(p.reforco), origem: p.origem || '' }; }) });
@@ -19727,6 +19731,7 @@ app.put('/api/admin/estudio/piloto/config', requireRole('admin', 'estudio'), asy
     if (['auto', 'banco'].includes(b.fonteVisual)) c.fonteVisual = b.fonteVisual;
     if (b.musica !== undefined) c.musica = !!b.musica;
     if (b.nicho !== undefined) c.nicho = String(b.nicho).slice(0, 800);
+    if (typeof b.voz === 'string') c.voz = b.voz.slice(0, 120);
     if (b.visuais !== undefined) c.visuais = String(b.visuais).slice(0, 300);
     if (b.frasesProprias !== undefined) c.frasesProprias = (Array.isArray(b.frasesProprias) ? b.frasesProprias : String(b.frasesProprias).split('\n')).map(s => String(s).trim()).filter(s => s.length > 5).slice(0, 200).map(s => s.slice(0, 220));
     // ligou depois do horário de hoje: começa amanhã (para não criar de surpresa agora)
@@ -19813,6 +19818,156 @@ app.post('/api/admin/estudio/piloto/acompanhar', requireRole('admin', 'estudio')
     const dono = donoAtualEst(); try { await acompanharPilotoDono(dono); res.json({ message: 'Números atualizados.' }); } catch (e) { res.status(400).json({ error: e.message }); }
 });
 
+// ===== 🎙️ Minha voz pelo Instagram: baixa os SEUS Reels (pela conexão oficial), separa a fala e treina a clonagem da ElevenLabs =====
+const JOBS_VOZ_IG = new Map();
+async function amostrasDoInstagramVoz(dono, job) {
+    const ig = await lerIgEst(dono); if (!ig.userId || !ig.token) throw new Error('Conecte o seu Instagram primeiro.');
+    job.etapa = 'Lendo os seus Reels…';
+    let midias = [];
+    try { const j = await igEst('GET', `/${euIg(ig)}/media`, { fields: 'id,media_type,media_product_type,media_url,timestamp,permalink,caption', limit: 60 }, ig.token); midias = (j.data || []).filter(m => m.media_type === 'VIDEO' && m.media_url); }
+    catch (e) { throw new Error('Não consegui ler os seus posts: ' + e.message); }
+    if (!midias.length) throw new Error('Não achei vídeos no seu perfil para aprender a voz.');
+    const tr = await cfgTranscricaoEst(), amostras = [];
+    let segTotal = 0;
+    for (const m of midias.slice(0, 20)) {
+        if (amostras.length >= 10 || segTotal >= 300) break;
+        job.etapa = `Ouvindo o Reels ${amostras.length + 1}… (${Math.round(segTotal)} s de voz até agora)`;
+        let arqV = null;
+        try {
+            const url = await baixarMidiaRealEst(m.media_url, 'mp4'); arqV = arquivoDaUrlEst(url);
+            const sai = path.join(PASTA_UPLOADS, 'voz-ig-' + Date.now() + '-' + amostras.length + '.mp3');
+            // só a voz: corta grave/agudo de música, tira ruído e silêncios, volume padrão, até 75 s por vídeo
+            await rodarFfmpegJa(['-y', '-hide_banner', '-loglevel', 'error', '-i', arqV, '-vn', '-t', '75', '-ac', '1', '-ar', '44100', '-af', 'highpass=f=80,lowpass=f=9000,afftdn=nr=12:nf=-45,silenceremove=stop_periods=-1:stop_duration=0.7:stop_threshold=-42dB,loudnorm=I=-18:TP=-2', '-b:a', '128k', sai], 120000);
+            const seg = await duracaoFfmpeg(sai).catch(() => 0);
+            if (seg < 6) { fs.unlink(sai, () => {}); continue; }
+            let palavras = null;
+            if (tr.chave) { try { const t = await transcreverEst(fs.readFileSync(sai), 'amostra.mp3', tr, 'audio/mpeg'); palavras = (t.palavras || []).length || String(t.texto || '').split(/\s+/).filter(Boolean).length; } catch (e) {} }
+            if (palavras !== null && palavras / seg < 1.2) { fs.unlink(sai, () => {}); continue; } // vídeo só com música (pouca fala): não serve para aprender a voz
+            amostras.push({ arq: sai, seg, link: m.permalink, palavras }); segTotal += seg;
+        } catch (e) {} finally { if (arqV) fs.unlink(arqV, () => {}); }
+    }
+    if (!amostras.length) throw new Error('Não achei vídeos com a sua fala (só música ou muito curtos). Grave 2 minutos falando na aba 🎙️ Minha voz.');
+    return amostras;
+}
+async function treinarVozComAmostras(dono, amostras, nomeBase) {
+    const cfg = await lerVozConfigEst(); if (!cfg.elevenlabs) throw new Error('Conecte a ElevenLabs em 🔑 Chaves e integrações (é ela que aprende a sua voz).');
+    const atual = await lerMinhaVozEst(dono), fd = new FormData();
+    amostras.forEach((a, i) => { let b = fs.readFileSync(a.arq); if (b.length > 10 * 1048576) b = b.slice(0, 10 * 1048576); fd.append('files', new Blob([b], { type: 'audio/mpeg' }), 'instagram-' + (i + 1) + '.mp3'); });
+    fd.append('remove_background_noise', 'true'); fd.append('description', 'Voz clonada pelo Impulsionar com os Reels do próprio perfil (pt-BR).');
+    const nome = (atual && atual.nome) || nomeBase;
+    fd.append('name', nome);
+    // voz nova a partir do Instagram (substitui a antiga para não misturar gravação ruim)
+    const r = await fetch('https://api.elevenlabs.io/v1/voices/add', { method: 'POST', headers: { 'xi-api-key': cfg.elevenlabs }, body: fd, signal: AbortSignal.timeout(240000) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.voice_id) { const msg = (j.detail && (j.detail.message || j.detail.status)) || JSON.stringify(j).slice(0, 200); throw new Error(/can_not_use_instant_voice_cloning|subscription|tier/i.test(msg) ? 'o plano da ElevenLabs não inclui clonagem de voz (precisa do Starter ou maior).' : msg); }
+    if (atual && atual.voice_id && atual.voice_id !== j.voice_id) fetch(`https://api.elevenlabs.io/v1/voices/${atual.voice_id}`, { method: 'DELETE', headers: { 'xi-api-key': cfg.elevenlabs } }).catch(() => {});
+    // pacote de áudio limpo (para a Clonagem Profissional na ElevenLabs, que fica idêntica)
+    let pacote = '';
+    try { const lista = path.join(PASTA_UPLOADS, 'voz-lista-' + Date.now() + '.txt'); fs.writeFileSync(lista, amostras.map(a => `file '${a.arq.replace(/'/g, "'\\''")}'`).join('\n')); const nomeP = 'minha-voz-instagram-' + Date.now() + '.mp3'; await rodarFfmpegJa(['-y', '-hide_banner', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', lista, '-c', 'copy', path.join(PASTA_UPLOADS, nomeP)], 120000); fs.unlink(lista, () => {}); pacote = '/uploads/' + nomeP; } catch (e) {}
+    const v = { voice_id: j.voice_id, nome, amostras: amostras.length, segundos: Math.round(amostras.reduce((s, a) => s + a.seg, 0)), fonte: 'instagram', pacote, atualizado: new Date().toISOString() };
+    await salvarMinhaVozEst(dono, v);
+    amostras.forEach(a => fs.unlink(a.arq, () => {}));
+    return v;
+}
+app.post('/api/admin/estudio/minha-voz/instagram', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(), cfg = await lerVozConfigEst();
+    if (!cfg.elevenlabs) return res.status(400).json({ error: 'Para aprender a sua voz é preciso conectar a ElevenLabs em 🔑 Chaves e integrações.' });
+    if (!(await ffmpegDisponivel())) return res.status(400).json({ error: 'O servidor não tem o ffmpeg para separar o áudio.' });
+    const id = require('crypto').randomBytes(5).toString('hex'), job = { status: 'trabalhando', etapa: 'Começando…', t: Date.now() };
+    JOBS_VOZ_IG.set(id, job); res.json({ id });
+    const u = await usuarioEstudio(req.user.userId).catch(() => null);
+    ALS_EST.run({ dono }, async () => {
+        try { const am = await amostrasDoInstagramVoz(dono, job); job.etapa = `Treinando a sua voz com ${am.length} Reels (${Math.round(am.reduce((s, a) => s + a.seg, 0))} s de fala)…`; const v = await treinarVozComAmostras(dono, am, 'Impulsionar · ' + ((u && u.name) || 'Minha voz') + (dono ? ' #' + dono : '')); Object.assign(job, { status: 'pronto', voz: v, etapa: '' }); }
+        catch (e) { Object.assign(job, { status: 'erro', erro: e.message }); }
+    });
+    setTimeout(() => JOBS_VOZ_IG.delete(id), 3 * 3600000);
+});
+app.get('/api/admin/estudio/minha-voz/instagram/:id', requireRole('admin', 'estudio'), (req, res) => { const j = JOBS_VOZ_IG.get(req.params.id); if (!j) return res.status(404).json({ error: 'O servidor reiniciou. Comece de novo.' }); res.json(Object.assign({ segundos: Math.round((Date.now() - j.t) / 1000) }, j)); });
+// ouvir como ficou: fala um texto com a sua voz clonada
+app.post('/api/admin/estudio/minha-voz/teste', requireRole('admin', 'estudio'), async (req, res) => {
+    const v = await lerMinhaVozEst(donoAtualEst()); if (!v || !v.voice_id) return res.status(400).json({ error: 'A IA ainda não aprendeu a sua voz.' });
+    const texto = String((req.body || {}).texto || 'Fala, liderança! Aqui é o Lázaro. Hoje eu quero te mostrar por que o seu time copia o que você faz, e não o que você fala.').slice(0, 400);
+    try { await consumirEst('narracoes', 1); const r = await falarEst(texto, 'eleven:' + v.voice_id, 0); const nome = 'teste-voz-' + Date.now() + '.mp3'; fs.writeFileSync(path.join(PASTA_UPLOADS, nome), r.mp3); res.json({ url: '/uploads/' + nome }); }
+    catch (e) { if (e.limite) return erroLimiteEst(res, e); res.status(400).json({ error: 'Não consegui falar com a sua voz: ' + e.message }); }
+});
+
+// ===== 📤 Meus vídeos na fila do piloto: você sobe, a IA assiste/ouve e escreve a legenda =====
+async function quadrosVideoPiloto(arq, n) {
+    const dur = await duracaoFfmpeg(arq).catch(() => 0), out = [];
+    for (let i = 0; i < n; i++) {
+        const t = dur ? Math.min(dur - 0.2, Math.max(0.3, dur * (i + 0.5) / n)) : i * 2 + 0.5, sai = path.join(PASTA_UPLOADS, 'q-' + Date.now() + '-' + i + '.jpg');
+        try { await rodarFfmpegJa(['-y', '-hide_banner', '-loglevel', 'error', '-ss', String(t.toFixed(2)), '-i', arq, '-frames:v', '1', '-vf', 'scale=512:-2', '-q:v', '5', sai], 30000); out.push({ t: Math.round(t * 10) / 10, b64: fs.readFileSync(sai).toString('base64') }); fs.unlink(sai, () => {}); } catch (e) {}
+    }
+    return { dur, quadros: out };
+}
+async function legendarMeuVideoPiloto(dono, id) {
+    const it = await dbGet(`SELECT * FROM piloto_itens WHERE id = ?`, [id]); const d = jsPiloto(it.dados), arq = arquivoDaUrlEst(it.video_url);
+    try {
+        if (!arq) throw new Error('O vídeo não está mais no servidor. Envie de novo.');
+        let capa = it.capa || '';
+        if (!capa) { try { const nc = 'capa-' + Date.now() + '-m' + id + '.jpg'; await rodarFfmpegJa(['-y', '-hide_banner', '-loglevel', 'error', '-ss', '1', '-i', arq, '-frames:v', '1', '-vf', 'scale=540:-2', '-q:v', '3', path.join(PASTA_UPLOADS, nc)], 30000); capa = '/uploads/' + nc; } catch (e) {} }
+        // 1) ouve: transcreve a fala (quando houver chave de transcrição)
+        const tr = await cfgTranscricaoEst();
+        if (tr.chave && !d.transcricao) {
+            try { const aud = path.join(PASTA_UPLOADS, 'aud-' + Date.now() + '.mp3'); await rodarFfmpegJa(['-y', '-hide_banner', '-loglevel', 'error', '-i', arq, '-vn', '-t', '600', '-ac', '1', '-ar', '16000', '-b:a', '48k', aud], 120000); const t = await transcreverEst(fs.readFileSync(aud), 'audio.mp3', tr, 'audio/mpeg'); fs.unlink(aud, () => {}); d.transcricao = String(t.texto || '').slice(0, 6000); } catch (e) { d.transcricao = ''; }
+        }
+        // 2) assiste: quadros do vídeo + fala → legenda
+        const { dur, quadros } = await quadrosVideoPiloto(arq, 5); d.dur = Math.round(dur);
+        if (!iaDisponivelMt()) {
+            d.legenda = d.legenda || (d.transcricao ? d.transcricao.split(/(?<=[.!?])\s+/).slice(0, 2).join(' ') + '\n\n' + CTAS_PILOTO[0] : '');
+            d.hashtags = d.hashtags || TAGS_PILOTO[0]; d.titulo = d.titulo || d.nome || 'Meu vídeo';
+            d.aviso = 'A IA não está conectada: confira a legenda antes de aprovar.';
+        } else {
+            await consumirEst('ia', 1);
+            const cfg = await cfgPiloto(dono), conteudo = [{ type: 'text', text: `Vídeo do próprio dono do perfil para postar no Instagram (Reels, ${Math.round(dur)} s). Nome do arquivo: "${String(d.nome || '').slice(0, 80)}".
+${d.instrucao ? 'O que ele pediu: ' + d.instrucao + '\n' : ''}NICHO: ${cfg.nicho || 'liderança, gestão de pessoas e operação logística'}
+${d.transcricao ? 'O QUE ELE FALA NO VÍDEO (transcrição):\n"' + d.transcricao.slice(0, 5000) + '"' : 'Não há transcrição da fala: entenda o vídeo pelos quadros.'}
+Abaixo, ${quadros.length} quadros em ordem.` }];
+            quadros.forEach(q => { conteudo.push({ type: 'text', text: `Quadro aos ${q.t}s:` }); conteudo.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: q.b64 } }); });
+            conteudo.push({ type: 'text', text: `Escreva a legenda deste Reels como um social media sênior que conhece o algoritmo de 2026:
+- 1ª linha: gancho forte que faz parar (sem repetir literalmente a fala do vídeo), até 12 palavras;
+- 2 a 5 linhas curtas com o ponto principal do vídeo, no tom do dono do perfil (primeira pessoa, simples, direto, sem clichê de coach, português correto);
+- termine com 1 chamada para ação natural (comentar uma palavra, salvar, mandar para alguém) — se fizer sentido, convide para a mentoria ("chama MENTORIA no direct");
+- 3 a 5 hashtags específicas do assunto (não genéricas).
+Responda APENAS com JSON: {"titulo":"resumo do vídeo em até 8 palavras","legenda":"","hashtags":"","capa_texto":"texto curto para a capa, até 6 palavras","por_que":"1 frase: por que essa legenda ajuda o alcance"}` });
+            const r = await iaVisaoEst('Você é social media sênior especialista em Reels de liderança e carreira no Brasil. Escreve legendas que geram comentário, salvamento e compartilhamento. Nunca invente fatos que não estão no vídeo.', conteudo, 1800);
+            const tx = (v, n) => String(v || '').trim().slice(0, n);
+            d.titulo = tx(r.titulo, 90) || d.nome || 'Meu vídeo'; d.legenda = tx(r.legenda, 2000); d.hashtags = tx(r.hashtags, 300) || TAGS_PILOTO[0]; d.capa_texto = tx(r.capa_texto, 60); d.por_que = tx(r.por_que, 300); d.aviso = '';
+        }
+        await atualizarItemPiloto(id, { status: 'aprovar', capa, dados: JSON.stringify(d), erro: null });
+        const cfg = await cfgPiloto(dono);
+        if (cfg.aprovacao === 'auto' && iaDisponivelMt()) await agendarItemPiloto(await dbGet(`SELECT * FROM piloto_itens WHERE id = ?`, [id]));
+        return true;
+    } catch (e) { await atualizarItemPiloto(id, { status: 'erro', erro: 'Não consegui ler o vídeo: ' + e.message.slice(0, 300), dados: JSON.stringify(d) }); return false; }
+}
+const FILA_MEUS_PILOTO = new Map();
+function processarMeusPiloto(dono) {
+    if (FILA_MEUS_PILOTO.get(dono)) return; FILA_MEUS_PILOTO.set(dono, true);
+    ALS_EST.run({ dono }, async () => {
+        try { for (let k = 0; k < 40; k++) { const it = await dbGet(`SELECT id FROM piloto_itens WHERE dono = ? AND tipo = 'meu' AND status = 'gerando' ORDER BY id LIMIT 1`, [dono]).catch(() => null); if (!it) break; await legendarMeuVideoPiloto(dono, it.id); } }
+        finally { FILA_MEUS_PILOTO.delete(dono); }
+    });
+}
+app.post('/api/admin/estudio/piloto/meus-videos', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(), b = req.body || {}, l = (Array.isArray(b.videos) ? b.videos : []).slice(0, 20);
+    if (!(await ffmpegDisponivel())) return res.status(400).json({ error: 'O servidor não tem o ffmpeg para ler o vídeo.' });
+    salvarBasePublicaEst(baseUrlPublicaDpo(req));
+    let n = 0;
+    for (const v of l) {
+        const url = String(v.url || '').split('?')[0]; if (!/^\/uploads\/[\w.\-]+$/.test(url) || !arquivoDaUrlEst(url)) continue;
+        await new Promise(ok => db.run(`INSERT INTO piloto_itens (dono, dia, tipo, status, dados, video_url) VALUES (?, ?, 'meu', 'gerando', ?, ?)`, [dono, diaBrRobo(Date.now()), JSON.stringify({ nome: String(v.nome || '').slice(0, 80), instrucao: String(b.instrucao || '').slice(0, 400), meu: true }), url], () => ok())); n++;
+    }
+    if (!n) return res.status(400).json({ error: 'Envie os vídeos de novo.' });
+    processarMeusPiloto(dono);
+    res.json({ message: `🎬 ${n} vídeo(s) recebido(s). A IA está assistindo e escrevendo as legendas${(await cfgPiloto(dono)).aprovacao === 'auto' ? '; depois entram na fila nos próximos horários livres.' : '; depois é só aprovar.'}` });
+});
+app.post('/api/admin/estudio/piloto/itens/:id/relegendar', requireRole('admin', 'estudio'), async (req, res) => {
+    const dono = donoAtualEst(), it = await itemDoDonoPiloto(req, res); if (!it) return;
+    if (it.tipo !== 'meu') return res.status(400).json({ error: 'Só vídeos seus.' }); if (it.status === 'agendado') return res.status(400).json({ error: 'Já está na fila.' });
+    const d = jsPiloto(it.dados); if (typeof (req.body || {}).instrucao === 'string') d.instrucao = req.body.instrucao.slice(0, 400);
+    await atualizarItemPiloto(it.id, { status: 'gerando', dados: JSON.stringify(d), erro: null }); processarMeusPiloto(dono);
+    res.json({ message: '✍️ Escrevendo outra legenda…' });
+});
 // cabeçalho da Central do Instagram: foto, @, números e bio (1 chamada, guardado por 10 min)
 const CACHE_PERFIL_IG = new Map();
 app.get('/api/admin/estudio/instagram/perfil-resumo', requireRole('admin', 'estudio'), async (req, res) => {
