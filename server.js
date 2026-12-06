@@ -20412,8 +20412,25 @@ app.get('/api/admin/estudio/facebook/login', requireRole('admin', 'estudio'), as
     res.json({ url: u.toString() });
 });
 async function carregarPaginasFb(dono, userToken) {
-    const j = await fbApi('GET', '/me/accounts', { fields: 'id,name,access_token,picture{url},followers_count,fan_count', limit: '50' }, userToken);
-    const pages = (j.data || []).map(p => ({ id: p.id, nome: p.name, token: p.access_token, foto: ((p.picture || {}).data || {}).url || '', seguidores: p.followers_count ?? p.fan_count ?? null }));
+    // 1) lista simples (campos extras às vezes fazem o Facebook responder "unknown error"); 2) se vier vazia ou falhar,
+    // descobre as Páginas pelas permissões concedidas no login (debug_token) e pede cada uma direto
+    let lista = [], erro1 = null;
+    try { lista = (await fbApi('GET', '/me/accounts', { fields: 'id,name,access_token', limit: '100' }, userToken)).data || []; } catch (e) { erro1 = e; }
+    if (!lista.length) {
+        try {
+            const c = await appFbCfg();
+            const dbg = await fbApi('GET', '/debug_token', { input_token: userToken }, c.id + '|' + c.secret);
+            const ids = [...new Set(((dbg.data || {}).granular_scopes || []).filter(g => /^pages_/.test(g.scope)).flatMap(g => g.target_ids || []))];
+            for (const id of ids.slice(0, 30)) { try { const p = await fbApi('GET', '/' + id, { fields: 'id,name,access_token' }, userToken); if (p.access_token) lista.push(p); } catch (e) {} }
+        } catch (e) {}
+    }
+    if (!lista.length && erro1) throw erro1;
+    const pages = [];
+    for (const p of lista) {
+        const pg = { id: p.id, nome: p.name, token: p.access_token, foto: '', seguidores: null };
+        try { const x = await fbApi('GET', '/' + p.id, { fields: 'picture{url},followers_count,fan_count' }, p.access_token); pg.foto = ((x.picture || {}).data || {}).url || ''; pg.seguidores = x.followers_count ?? x.fan_count ?? null; } catch (e) {}
+        pages.push(pg);
+    }
     await salvarFb(dono, { fb_pages: pages, fb_user_token: userToken });
     if (pages.length === 1 || (pages.length && !(await lerFb(dono)).pageId)) await salvarFb(dono, { fb_page_id: pages[0].id, fb_page_token: pages[0].token, fb_page_nome: pages[0].nome });
     return pages;
