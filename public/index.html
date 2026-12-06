@@ -1842,6 +1842,10 @@
   .igc-abas { display:flex; gap:4px; margin:12px 0; overflow-x:auto; background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:5px; scrollbar-width:none; } .igc-abas::-webkit-scrollbar { display:none; }
   .igc-abas button { width:auto; margin:0; border:none; background:none; color:#475569; font-weight:700; padding:9px 13px; border-radius:10px; white-space:nowrap; cursor:pointer; font-size:14px; }
   .igc-abas button.on { background:#0f172a; color:#fff; }
+  .igc-abas-wrap { position:relative; } .igc-abas-wrap > .igc-abas { scroll-behavior:smooth; }
+  .igc-seta { position:absolute; top:50%; transform:translateY(-50%); z-index:3; width:34px !important; height:34px; margin:0 !important; padding:0 !important; border-radius:50% !important; border:1px solid #e2e8f0 !important; background:#fff !important; color:#0f172a !important; font-size:20px; font-weight:800; line-height:1; cursor:pointer; box-shadow:0 2px 10px rgba(15,23,42,.18); display:none; align-items:center; justify-content:center; }
+  .igc-seta.esq { left:-6px; } .igc-seta.dir { right:-6px; } .igc-seta.vis { display:flex; } .igc-seta:hover { background:#0f172a !important; color:#fff !important; }
+  .igc-abas-wrap.tem-dir::after, .igc-abas-wrap.tem-esq::before { content:''; position:absolute; top:13px; bottom:13px; width:46px; pointer-events:none; z-index:2; } .igc-abas-wrap.tem-dir::after { right:1px; background:linear-gradient(90deg, rgba(255,255,255,0), #fff 70%); border-radius:0 14px 14px 0; } .igc-abas-wrap.tem-esq::before { left:1px; background:linear-gradient(270deg, rgba(255,255,255,0), #fff 70%); border-radius:14px 0 0 14px; }
   .igc-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:12px; }
   .igc-kpi { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:12px 14px; } .igc-kpi b { display:block; font-size:24px; color:#0f172a; line-height:1.1; } .igc-kpi span { font-size:12px; color:#64748b; font-weight:600; }
   .pil-topo { display:flex; justify-content:space-between; gap:14px; align-items:center; flex-wrap:wrap; background:linear-gradient(120deg,#fff 60%,#fdf2f8); } .pil-topo.on { border-color:#f0abfc; } .pil-topo h2 { margin:0 0 6px; font-size:19px; } .pil-topo p { margin:0; color:#475569; font-size:14px; line-height:1.55; max-width:760px; }
@@ -30326,6 +30330,30 @@ function igcTopo() {
       ${p.biography ? `<div class="igc-bio">${escapeHtml(p.biography)}</div>` : p.name ? `<div class="igc-bio">${escapeHtml(p.name)}</div>` : ''}</div>
     <div class="igc-head-bts"><button class="igc-pri" onclick="igcIr('criar')">✨ Criar post</button>${u ? `<a class="btn-secundario" style="padding:9px 14px;border-radius:10px;" href="https://instagram.com/${encodeURIComponent(u)}" target="_blank" rel="noopener">Ver perfil ↗</a>` : ''}</div></div>`;
 }
+
+// setas ‹ › nas barras de abas que não cabem na tela (Instagram, Piloto…): mostra o que está escondido
+function igcSetas() {
+  document.querySelectorAll('.igc-abas').forEach(bar => {
+    let w = bar.parentElement;
+    if (!w.classList.contains('igc-abas-wrap')) {
+      w = document.createElement('div'); w.className = 'igc-abas-wrap'; bar.parentNode.insertBefore(w, bar); w.appendChild(bar);
+      const mk = (lado, txt) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'igc-seta ' + lado; b.textContent = txt; b.title = lado === 'esq' ? 'Ver abas anteriores' : 'Ver mais abas'; b.onclick = () => bar.scrollBy({ left: (lado === 'esq' ? -1 : 1) * Math.max(160, bar.clientWidth * 0.7), behavior: 'smooth' }); w.appendChild(b); };
+      mk('esq', '‹'); mk('dir', '›');
+      bar.addEventListener('scroll', () => igcSetaAtualizar(w), { passive: true });
+    }
+    const on = bar.querySelector('button.on'); if (on && !bar.dataset.centrou) { bar.dataset.centrou = '1'; const r = on.offsetLeft + on.offsetWidth - bar.clientWidth; if (r > 0 || on.offsetLeft < bar.scrollLeft) bar.scrollLeft = Math.max(0, on.offsetLeft - 40); }
+    igcSetaAtualizar(w);
+  });
+}
+function igcSetaAtualizar(w) {
+  const bar = w.querySelector('.igc-abas'); if (!bar) return;
+  const esq = bar.scrollLeft > 4, dir = bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 4;
+  w.querySelector('.igc-seta.esq').classList.toggle('vis', esq); w.querySelector('.igc-seta.dir').classList.toggle('vis', dir);
+  w.classList.toggle('tem-esq', esq); w.classList.toggle('tem-dir', dir);
+}
+(() => { let t = null; const rodar = () => { clearTimeout(t); t = setTimeout(igcSetas, 60); };
+  try { new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches && n.matches('.igc-abas, .igc-abas *') || (n.querySelector && n.querySelector('.igc-abas')))))) rodar(); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
+  window.addEventListener('resize', rodar); })();
 // ---------- 🚀 Piloto automático: cria, agenda, acompanha e reforça todo dia ----------
 const PIL = { d: null, t: null, aba: 'hoje' };
 async function igcPiloto(el) {
