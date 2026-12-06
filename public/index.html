@@ -1924,6 +1924,7 @@
   .rb-card h3 { margin:0 0 10px; font-size:16px; }
   .rb-tipos { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; } .rb-tipos button { width:auto; margin:0; border:1px solid #cbd5e1; background:#fff; color:#334155; border-radius:20px; padding:7px 12px; font-weight:700; cursor:pointer; }
   .rb-tipos button.on { background:#7c3aed; border-color:#7c3aed; color:#fff; }
+  .rb-dest { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:8px; font-size:13px; color:#475569; font-weight:700; } .rb-dest button { width:auto; margin:0; border:1px solid #cbd5e1; background:#fff; color:#334155; border-radius:20px; padding:6px 12px; font-size:13px; font-weight:700; cursor:pointer; } .rb-dest button.on { background:#1877f2; border-color:#1877f2; color:#fff; }
   .rb-midias { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
   .rbc-vazio { display:grid; gap:4px; place-items:center; text-align:center; border:2px dashed #a78bfa; background:#f5f3ff; color:#4c1d95; border-radius:14px; padding:22px 16px; cursor:pointer; margin-bottom:10px; } .rbc-vazio span { font-size:13px; color:#6d28d9; max-width:460px; }
   .rbc { margin-bottom:10px; } .rbc-barra { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:12.5px; font-weight:700; color:#475569; margin-bottom:10px; }
@@ -30387,7 +30388,7 @@ function fbDesenhar(el) {
       ${d.app.configurado ? `<button class="fb-btn" onclick="fbEntrar(this)">Entrar com o Facebook</button><p class="pil-nota">Na janela do Facebook, marque a sua Página e aceite as permissões (publicar, ler comentários, Messenger e números).</p>` : d.master ? '' : '<div class="pil-alerta">⚠️ O app da Meta para o Facebook ainda não foi configurado pela Impulsionar.</div>'}</div>
       ${d.master ? `<div class="igc-card"><h3>⚙️ App da Meta (só o Master vê)</h3><p class="pil-nota">Em <b>developers.facebook.com</b> › seu app › <b>Configurações › Básico</b>: copie o <b>ID do app</b> e a <b>Chave secreta</b>. Em <b>Login do Facebook › Configurações</b>, cole este endereço em "URIs de redirecionamento do OAuth válidos":</p>
         <div class="fb-red"><code>${escapeHtml(d.app.redirect)}</code><button class="btn-secundario btn-sm" onclick="navigator.clipboard.writeText('${escapeHtml(d.app.redirect)}').then(()=>mostrarToast('📋 Copiado.'))">Copiar</button></div>
-        <div class="pil-form"><label>ID do app<input id="fb-app-id" value="${escapeHtml(d.app.appId || '')}" placeholder="Ex.: 1234567890"></label><label>Chave secreta<input id="fb-app-sec" type="password" placeholder="${d.app.configurado ? '•••••• (já salva)' : 'cole aqui'}"></label></div>
+        <div class="pil-form"><label>ID do app<input id="fb-app-id" value="${escapeHtml(d.app.appId || '')}" placeholder="Ex.: 1234567890"></label><label>Chave secreta<input id="fb-app-sec" type="password" placeholder="${d.app.configurado ? '•••••• (já salva)' : 'cole aqui'}"></label><label>ID da configuração (Login para Empresas)<input id="fb-app-cfg" value="${escapeHtml(d.app.configId || '')}" placeholder="só se o seu app pedir"></label></div>
         <div class="pil-acoes" style="margin-top:8px;"><button class="igc-pri" onclick="fbSalvarApp()">💾 Salvar app</button></div>
         <p class="pil-nota">Permissões que o app precisa ter: pages_show_list, pages_read_engagement, pages_manage_posts, pages_manage_engagement, pages_read_user_content, pages_messaging e read_insights. Com você como administrador do app e da Página, funciona sem revisão da Meta.</p></div>` : ''}</div>`;
     return;
@@ -30411,7 +30412,7 @@ function fbDesenhar(el) {
   </div>`;
 }
 async function fbEntrar(bt) { try { const r = await api('/api/admin/estudio/facebook/login'); location.href = r.url; } catch (e) { mostrarToast(e.message, true); } }
-async function fbSalvarApp() { try { const r = await api('/api/admin/facebook-app', { method: 'PUT', body: JSON.stringify({ appId: document.getElementById('fb-app-id').value, appSecret: document.getElementById('fb-app-sec').value }) }); mostrarToast(r.message); igcFacebook(); } catch (e) { mostrarToast(e.message, true); } }
+async function fbSalvarApp() { try { const r = await api('/api/admin/facebook-app', { method: 'PUT', body: JSON.stringify({ appId: document.getElementById('fb-app-id').value, appSecret: document.getElementById('fb-app-sec').value, configId: document.getElementById('fb-app-cfg').value }) }); mostrarToast(r.message); igcFacebook(); } catch (e) { mostrarToast(e.message, true); } }
 async function fbCfg(b, recarregar) { try { const r = await api('/api/admin/estudio/facebook/config', { method: 'PUT', body: JSON.stringify(b) }); mostrarToast(r.message); if (recarregar) igcFacebook(); else FBC.d.cfg = r.cfg; } catch (e) { mostrarToast(e.message, true); } }
 async function fbDesconectar() { if (!confirm('Desconectar a Página do Facebook?')) return; try { const r = await api('/api/admin/estudio/facebook/desconectar', { method: 'POST', body: '{}' }); mostrarToast(r.message); igcFacebook(); } catch (e) { mostrarToast(e.message, true); } }
 async function fbEspelhar(id) { try { const r = await api('/api/admin/estudio/facebook/espelhar/' + id, { method: 'POST', body: '{}' }); mostrarToast(r.message); setTimeout(igcFacebook, 5000); } catch (e) { mostrarToast(e.message, true); } }
@@ -30814,6 +30815,7 @@ function igcEstrategia(el) {
 }
 const RB = { d: null, tipo: 'reels', midias: [], quando: 'auto', enviando: 0, videos: null, editando: null };
 const RB_TIPOS = [['reels', '🎬 Reels'], ['foto', '🖼️ Foto'], ['carrossel', '🗂️ Carrossel'], ['story', '⭕ Story']];
+const RB_TIPO_NOME = k => k === 'texto' ? '📝 Texto' : (RB_TIPOS.find(t => t[0] === k) || ['', k])[1];
 const RB_ST = { agendado: '⏰ Na fila', publicando: '🚀 Publicando', publicado: '✅ Publicado', erro: '⚠️ Erro', rascunho: '📝 Rascunho' };
 async function renderRoboInstagram(alvo) {
   if (!alvo && !document.getElementById('igc-corpo')) return renderIg('robo');
@@ -30917,10 +30919,13 @@ function rbDesenharNovo() {
   const t = RB.tipo, max = t === 'carrossel' ? 10 : 1, aceita = t === 'reels' ? 'video/*' : t === 'foto' ? 'image/*' : 'image/*,video/*';
   const leg = (document.getElementById('rb-leg') || {}).value ?? RB.leg ?? '', hash = (document.getElementById('rb-hash') || {}).value ?? RB.hash ?? '', ideia = (document.getElementById('rb-ideia') || {}).value ?? RB.ideia ?? '';
   const dt = (document.getElementById('rb-dt') || {}).value || '';
+  const fbOk = RB.d && RB.d.facebook && RB.d.facebook.conectado, dest = fbOk ? (RB.destino || 'ig') : 'ig';
+  const tipos = dest === 'fb' ? [...RB_TIPOS.filter(x => x[0] !== 'story'), ['texto', '📝 Só texto']] : RB_TIPOS;
   el.innerHTML = `<h3>➕ Novo post</h3>
-    <div class="rb-tipos">${RB_TIPOS.map(([k, r]) => `<button class="${k === t ? 'on' : ''}" onclick="rbTipo('${k}')">${r}</button>`).join('')}</div>
+    ${fbOk ? `<div class="rb-dest"><span>Onde publicar:</span>${[['ig', '📸 Instagram' + (RB.d.facebook.espelhar ? ' (+ Facebook)' : '')], ['fb', '📘 Só Facebook'], ['ambos', '📸 + 📘 Os dois']].map(([k, r]) => `<button class="${dest === k ? 'on' : ''}" onclick="rbDestino('${k}')">${r}</button>`).join('')}</div>` : ''}
+    <div class="rb-tipos">${tipos.map(([k, r]) => `<button class="${k === t ? 'on' : ''}" onclick="rbTipo('${k}')">${r}</button>`).join('')}</div>
     ${t === 'carrossel' ? rbcEditor() : ''}
-    <div class="rb-midias" ${t === 'carrossel' && RB.midias.length ? 'style="display:none"' : ''}>${RB.midias.map((m, i) => rbMiniatura(m, i, true)).join('')}
+    <div class="rb-midias" ${(t === 'carrossel' && RB.midias.length) || t === 'texto' ? 'style="display:none"' : ''}>${RB.midias.map((m, i) => rbMiniatura(m, i, true)).join('')}
       ${RB.midias.length < max ? `<button class="rb-add" onclick="document.getElementById('rb-arq').click()">＋ ${t === 'reels' ? 'Vídeo' : t === 'carrossel' ? 'Fotos' : 'Foto/vídeo'}</button>` : ''}
       ${t === 'reels' && !RB.midias.length ? `<button class="rb-add" style="border-color:#60a5fa;background:#eff6ff;color:#1d4ed8;" onclick="rbEscolherEstudio()">🎞️ Do Estúdio</button>` : ''}</div>
     <input type="file" id="rb-arq" accept="${aceita}" ${max > 1 ? 'multiple' : ''} style="display:none" onchange="rbArquivos(this.files)">
@@ -30928,12 +30933,13 @@ function rbDesenharNovo() {
     ${t === 'story' ? '<p class="rb-dica" style="margin-top:0">Story não tem legenda pela conexão oficial — vai só a foto/vídeo.</p>' : `
     <div class="rb-linha"><textarea id="rb-ideia" class="rb-ideia" style="flex:1;min-width:220px;" placeholder="Sobre o que é o post? (ex.: 3 erros do líder novo na primeira semana)">${escapeHtml(ideia)}</textarea>
       <button style="width:auto;" onclick="rbLegendaIA(this)">✨ Escrever com IA</button></div>
-    <textarea id="rb-leg" placeholder="Legenda" style="margin-top:8px;">${escapeHtml(leg)}</textarea>
+    <textarea id="rb-leg" placeholder="${t === 'texto' ? 'Texto do post (pode colar um link: o Facebook mostra a prévia)' : 'Legenda'}" style="margin-top:8px;">${escapeHtml(leg)}</textarea>
     <input id="rb-hash" placeholder="#hashtags (3 a 5 específicas do assunto)" value="${escapeHtml(hash)}">`}
     <div class="rb-quando">${[['auto', '🤖 Melhor horário livre'], ['agora', '🚀 Agora'], ['data', '📅 Escolher'], ['rascunho', '📝 Rascunho']].map(([k, r]) => `<label class="${RB.quando === k ? 'on' : ''}"><input type="radio" name="rb-q" ${RB.quando === k ? 'checked' : ''} onchange="rbQuando('${k}')">${r}</label>`).join('')}
       ${RB.quando === 'data' ? `<input type="datetime-local" id="rb-dt" value="${escapeHtml(dt)}">` : ''}</div>
     <button id="rb-enviar" style="width:auto;padding:11px 22px;" onclick="rbCriar(this)" ${RB.enviando ? 'disabled' : ''}>${RB.enviando ? 'Enviando arquivo…' : RB.quando === 'agora' ? '🚀 Publicar agora' : RB.quando === 'rascunho' ? 'Salvar rascunho' : '➕ Colocar na fila'}</button>`;
 }
+function rbDestino(k) { rbGuardarTextos(); RB.destino = k; if (k !== 'fb' && RB.tipo === 'texto') RB.tipo = 'foto'; if (k === 'fb' && RB.tipo === 'story') RB.tipo = 'foto'; rbDesenharNovo(); }
 function rbGuardarTextos() { ['leg', 'hash', 'ideia'].forEach(k => { const e = document.getElementById('rb-' + k); if (e) RB[k] = e.value; }); }
 function rbTipo(k) { rbGuardarTextos(); RB.tipo = k; const max = k === 'carrossel' ? 10 : 1; RB.midias = RB.midias.filter(m => k !== 'reels' || rbEhVideo(m)).slice(0, max); if (k !== 'reels') RB.projetoId = null; rbDesenharNovo(); }
 function rbQuando(k) { rbGuardarTextos(); RB.quando = k; rbDesenharNovo(); }
@@ -30973,15 +30979,17 @@ async function rbLegendaIA(bt) {
 async function rbCriar(bt) {
   rbGuardarTextos();
   if (RB.enviando) { mostrarToast('Espere o arquivo terminar de subir.', true); return; }
-  if (!RB.d.instagram.conectado && RB.quando !== 'rascunho') { mostrarToast('Conecte o Instagram primeiro (botão "Entrar com Instagram").', true); return; }
-  const prontas = RB.midias.filter(m => m.url);
-  if (!prontas.length) { mostrarToast('Adicione a foto ou o vídeo.', true); return; }
+  const destino = RB.d.facebook && RB.d.facebook.conectado ? (RB.destino || 'ig') : 'ig';
+  if (destino !== 'fb' && !RB.d.instagram.conectado && RB.quando !== 'rascunho') { mostrarToast('Conecte o Instagram primeiro (botão "Entrar com Instagram").', true); return; }
+  const prontas = RB.midias.filter(m => m.url); rbGuardarTextos();
+  if (RB.tipo === 'texto') { if (!String(RB.leg || '').trim()) { mostrarToast('Escreva o texto do post.', true); return; } }
+  else if (!prontas.length) { mostrarToast('Adicione a foto ou o vídeo.', true); return; }
   if (RB.tipo === 'carrossel' && prontas.length < 2) { mostrarToast('Carrossel precisa de 2 a 10 fotos.', true); return; }
   let quando = RB.quando;
   if (quando === 'data') { const v = (document.getElementById('rb-dt') || {}).value; if (!v) { mostrarToast('Escolha a data e a hora.', true); return; } quando = new Date(v).toISOString(); }
   bt.disabled = true;
   try {
-    const r = await api('/api/admin/estudio/robo/posts', { method: 'POST', body: JSON.stringify({ tipo: RB.tipo, midias: prontas.map(m => ({ url: m.url, mime: m.mime, thumb: m.thumb || '', ajuste: m.ajuste || 'auto', fx: m.fx ?? 50, fy: m.fy ?? 50, fundo: RB.fundo || 'desfoque' })), projetoId: RB.projetoId || null, legenda: RB.leg || '', hashtags: RB.hash || '', quando }) });
+    const r = await api('/api/admin/estudio/robo/posts', { method: 'POST', body: JSON.stringify({ tipo: RB.tipo, midias: prontas.map(m => ({ url: m.url, mime: m.mime, thumb: m.thumb || '', ajuste: m.ajuste || 'auto', fx: m.fx ?? 50, fy: m.fy ?? 50, fundo: RB.fundo || 'desfoque' })), projetoId: RB.projetoId || null, legenda: RB.leg || '', hashtags: RB.hash || '', quando, destino }) });
     mostrarToast(r.message);
     RB.midias.forEach(m => m.local && URL.revokeObjectURL(m.local)); Object.assign(RB, { midias: [], leg: '', hash: '', ideia: '', projetoId: null });
     RB.d = await api('/api/admin/estudio/robo'); rbDesenhar();
@@ -30996,7 +31004,7 @@ function rbDesenharFila() {
     const ed = RB.editando === p.id, m = p.midias[0] || {};
     const quando = p.status === 'publicado' ? 'Publicado ' + rbData(p.publicado_em) : p.status === 'agendado' ? rbData(p.quando) + (p.auto_horario ? ' · melhor horário' : '') : '';
     return `<div class="rb-item ${p.status}">${rbMiniatura(m)}<div class="rb-item-c">
-      <div><span class="rb-st ${p.status}">${RB_ST[p.status] || p.status}</span><b style="font-size:13px;">${(RB_TIPOS.find(t => t[0] === p.tipo) || ['', p.tipo])[1]}${p.midias.length > 1 ? ' · ' + p.midias.length + ' itens' : ''}</b> <small style="color:#64748b;">${quando}</small></div>
+      <div><span class="rb-st ${p.status}">${RB_ST[p.status] || p.status}</span><b style="font-size:13px;">${RB_TIPO_NOME(p.tipo)}${p.midias.length > 1 ? ' · ' + p.midias.length + ' itens' : ''}</b> ${p.destino === 'fb' ? '<span class="fb-badge">só Facebook</span>' : p.destino === 'ambos' ? '<span class="fb-badge">Instagram + Facebook</span>' : ''}${p.fb_status === 'publicado' && p.destino !== 'fb' ? ' <span class="fb-badge">✅ no Facebook</span>' : p.fb_status === 'erro' ? ' <span class="fb-badge" style="background:#fee2e2;color:#b91c1c;" title="' + escapeHtml(p.fb_erro || '') + '">Facebook: erro</span>' : ''} <small style="color:#64748b;">${quando}</small></div>
       ${ed ? `<textarea id="rb-ed-leg" style="min-height:90px;">${escapeHtml(p.legenda || '')}</textarea><input id="rb-ed-hash" value="${escapeHtml(p.hashtags || '')}" placeholder="#hashtags"><input type="datetime-local" id="rb-ed-dt" style="width:auto;">
         <div class="rb-acoes"><button class="pri" onclick="rbSalvarEdicao(${p.id})">Salvar</button><button onclick="RB.editando=null;rbDesenharFila()">Cancelar</button></div>`
       : `<p>${escapeHtml((p.legenda || (p.tipo === 'story' ? '(story sem legenda)' : '(sem legenda)')).slice(0, 220))}</p>`}
