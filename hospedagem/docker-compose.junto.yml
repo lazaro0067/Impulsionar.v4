@@ -1,0 +1,22 @@
+# Impulsionar V4 dividindo a VPS com outro sistema (ex.: o Ecossistema).
+# Aqui NÃO sobe o Caddy: o site fica só em 127.0.0.1:${PORTA_IMPULSIONAR:-3100}
+# e quem já cuida das portas 80/443 na VPS (Nginx ou Caddy) repassa para ele.
+# Uso: docker compose -f hospedagem/docker-compose.junto.yml up -d --build
+name: impulsionar
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: hospedagem/Dockerfile
+    restart: always
+    env_file: ../.env
+    environment:
+      DB_PATH: /dados/database.sqlite
+      UPLOADS_PATH: /dados/uploads
+    volumes:
+      - ../dados:/dados
+    ports:
+      - "127.0.0.1:${PORTA_IMPULSIONAR:-3100}:3000"
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }

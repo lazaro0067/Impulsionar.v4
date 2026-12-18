@@ -6069,6 +6069,24 @@ app.get('/api/admin/database-info', requireRole('admin'), (req, res) => {
 // Baixa uma cópia do arquivo .sqlite atual — útil antes de qualquer mudança
 // arriscada (trocar de servidor, configurar um Volume, etc.), já que hoje o
 // banco não é versionado/backupeado automaticamente em lugar nenhum.
+// Backup dos arquivos enviados (vídeos, fotos, anexos) num único .tar — usado para mudar de servidor
+// (hospedagem/trazer-do-railway.sh). Vai direto em "stream": não ocupa disco nem memória extra.
+app.get('/api/admin/uploads-backup', requireRole('admin'), (req, res) => {
+    try {
+        const tar = require('child_process').spawn('tar', ['-cf', '-', '-C', PASTA_UPLOADS, '.']);
+        res.setHeader('Content-Type', 'application/x-tar');
+        res.setHeader('Content-Disposition', 'attachment; filename="uploads-impulsionar.tar"');
+        tar.stdout.pipe(res);
+        tar.stderr.on('data', d => console.warn('uploads-backup:', String(d).trim()));
+        tar.on('error', e => { if (!res.headersSent) res.status(500).json({ error: 'Não consegui gerar o pacote: ' + e.message }); else res.end(); });
+        req.on('close', () => { try { tar.kill(); } catch (e) {} });
+    } catch (e) { res.status(500).json({ error: 'Erro ao gerar o backup dos arquivos.' }); }
+});
+// Tamanho dos arquivos enviados (para a migração mostrar quanto vai baixar)
+app.get('/api/admin/uploads-tamanho', requireRole('admin'), (req, res) => {
+    require('child_process').execFile('du', ['-sm', PASTA_UPLOADS], (err, out) => res.json({ mb: err ? null : parseInt(String(out), 10) }));
+});
+
 app.get('/api/admin/database-backup', requireRole('admin'), (req, res) => {
     res.download(dbFile, 'backup-impulsionar.sqlite', (err) => {
         if (err && !res.headersSent) res.status(500).json({ error: 'Erro ao gerar o backup do banco.' });
