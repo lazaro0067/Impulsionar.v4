@@ -15660,7 +15660,8 @@ app.get(['/estudio', '/estudio/'], (req, res) => {
 });
 // App do sistema (Impulsionar V4) para instalar no celular/computador
 // Versão do sistema: o app compara e avisa "Nova versão disponível" depois de cada publicação
-const APP_VERSAO = (() => { try { return require('crypto').createHash('md5').update(fs.readFileSync(path.join(__dirname, 'public', 'index.html'))).digest('hex').slice(0, 12); } catch (e) { return String(Date.now()); } })();
+// Versão = tela + servidor: qualquer atualização (de um ou de outro) faz aparecer o botão "Atualizar agora".
+const APP_VERSAO = (() => { try { return require('crypto').createHash('md5').update(fs.readFileSync(path.join(__dirname, 'public', 'index.html'))).update(fs.readFileSync(__filename)).digest('hex').slice(0, 12); } catch (e) { return String(Date.now()); } })();
 app.get('/api/public/versao', (req, res) => res.set('Cache-Control', 'no-store').json({ v: APP_VERSAO }));
 app.get(['/tarefas', '/tarefa'], (req, res) => res.redirect('/?app=1&nova_tarefa=1#ir=minhasTarefas'));
 app.get(['/app', '/instalar', '/baixar'], (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'public', 'app.html')));

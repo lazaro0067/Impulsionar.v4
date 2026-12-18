@@ -2451,7 +2451,8 @@ async function api(caminho, opcoes = {}) {
         return api(caminho, Object.assign({}, opcoes, { _repetido: true }));
       }
       sair(true);
-      mostrarToast(dados.error || 'Sua sessão expirou. Faça login novamente.', true);
+      // Login velho guardado no navegador, recusado logo ao abrir: só mostra a tela de entrada, sem alarme vermelho.
+      if (window.__entrouNestaPagina || performance.now() > 20000) mostrarToast(dados.error || 'Sua sessão expirou. Faça login novamente.', true);
       throw new Error(dados.error || 'Sessão expirada.');
     }
     throw new Error(dados.error || 'Acesso negado.');
@@ -2532,6 +2533,7 @@ document.getElementById('form-login').addEventListener('submit', async (ev) => {
     const dados = await resp.json();
     if (!resp.ok) { erroEl.textContent = dados.error || 'Erro de ligação ao servidor.'; return; }
     ['impulsionar_token', 'impulsionar_usuario', 'impulsionar_master_backup'].forEach(k => { try { sessionStorage.removeItem(k); } catch (e) {} });
+    window.__entrouNestaPagina = true;
     ESTADO.token = dados.token;
     ESTADO.usuario = dados.user;
     localStorage.setItem('impulsionar_token', dados.token);
@@ -14871,12 +14873,17 @@ async function renderMentoriaNegocio() {
   }
   function avisar() {
     if (document.getElementById('nova-versao')) return;
-    const d = document.createElement('div'); d.id = 'nova-versao';
-    d.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:#0b1329;color:#fff;border:2px solid #22c55e;border-radius:14px;padding:12px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35);font-weight:700;max-width:92vw;';
-    d.innerHTML = '<span>🔄 Saiu uma nova versão do Impulsionar.</span><button style="width:auto;margin:0;border:none;border-radius:10px;padding:8px 14px;background:#22c55e;color:#0b1329;font-weight:800;cursor:pointer;" onclick="location.reload()">Atualizar agora</button>';
+    const d = document.createElement('div'); d.id = 'nova-versao'; d.setAttribute('role', 'status');
+    d.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:#0b1329;color:#fff;border:2px solid #22c55e;border-radius:14px;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px);box-sizing:border-box;box-shadow:0 10px 30px rgba(0,0,0,.35);font:600 14px system-ui,Arial,sans-serif;';
+    d.innerHTML = '<span>🔄 Saiu uma nova versão do Impulsionar.</span>'
+      + '<button type="button" id="nv-atualizar" style="width:auto;margin:0;border:none;border-radius:10px;padding:9px 16px;background:#22c55e;color:#0b1329;font-weight:800;cursor:pointer;font-size:14px;">Atualizar agora</button>'
+      + '<button type="button" id="nv-depois" style="width:auto;margin:0;border:1px solid #475569;border-radius:10px;padding:8px 12px;background:transparent;color:#cbd5e1;cursor:pointer;font-size:13px;">Depois</button>';
     document.body.appendChild(d);
+    document.getElementById('nv-atualizar').onclick = () => location.reload();
+    // "Depois": some agora e volta a lembrar em 10 minutos (para não perder o que está preenchendo)
+    document.getElementById('nv-depois').onclick = () => { d.remove(); setTimeout(avisar, 10 * 60 * 1000); };
   }
-  checar(); setInterval(checar, 90000);
+  checar(); setInterval(checar, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checar(); });
   window.addEventListener('focus', checar);
 })();
