@@ -38,15 +38,22 @@ $DOMINIO, www.$DOMINIO {
 	}
 }
 CAD
-  if ! docker exec "$CADDY" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/tmp/caddy-validate.log 2>&1; then
+  if ! docker exec -i "$CADDY" sh -c 'cat > /tmp/Caddyfile.teste && caddy validate --config /tmp/Caddyfile.teste --adapter caddyfile' < "$ARQ" >/tmp/caddy-validate.log 2>&1; then
     cat "$COPIA" > "$ARQ"
     echo "!! A configuração nova não passou na checagem. Voltei o Caddyfile como estava. Detalhe:"; tail -5 /tmp/caddy-validate.log; exit 1
   fi
   echo ">> Bloco do Impulsionar acrescentado (cópia do original: $COPIA)"
 fi
 
-# 3) Recarrega o Caddy sem derrubar o Ecossistema
-docker exec "$CADDY" caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+# 3) Recarrega o Caddy sem derrubar o Ecossistema.
+# Se o Docker do Caddy estiver lendo uma cópia antiga do Caddyfile (acontece quando o arquivo é recriado),
+# reinicia o Caddy (2-3 s fora do ar) para ele passar a ler o arquivo atual.
+if [ "$(docker exec "$CADDY" grep -c 'Impulsionar V4' /etc/caddy/Caddyfile 2>/dev/null)" = "0" ]; then
+  echo ">> O Caddy estava com uma cópia antiga do Caddyfile: reiniciando o Caddy..."
+  docker restart "$CADDY" >/dev/null; sleep 15
+else
+  docker exec "$CADDY" caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+fi
 sleep 2
 if docker exec "$CADDY" wget -qO- http://impulsionar:3000/saude >/dev/null 2>&1; then
   echo "✅ Caddy já enxerga o Impulsionar. O cadeado (HTTPS) sai sozinho quando o DNS apontar para esta VPS."
