@@ -1926,7 +1926,7 @@ function authenticateToken(req, res, next) {
             // Sessão "deslizante": se o token só venceu por tempo (aba aberta a noite
             // toda, por exemplo) e foi emitido há menos de 30 dias (app instalado no celular), renova sozinho em
             // vez de deixar a tela vazia com "token expirado".
-            if (err.name !== 'TokenExpiredError') return res.status(401).json({ error: 'Sessão inválida. Faça login novamente.', sessaoExpirada: true });
+            if (err.name !== 'TokenExpiredError') { console.warn(`🔒 login recusado (${err.message}) em ${req.method} ${req.path}`); return res.status(401).json({ error: 'Sessão inválida. Faça login novamente.', sessaoExpirada: true }); }
             let velho; try { velho = jwt.verify(token, JWT_SECRET, { ignoreExpiration: true }); } catch (e) { velho = null; }
             if (!velho || !velho.iat || Date.now() / 1000 - velho.iat > 30 * 24 * 3600) return res.status(401).json({ error: 'Sua sessão expirou. Faça login novamente.', sessaoExpirada: true });
             try {

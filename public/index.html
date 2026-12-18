@@ -2408,6 +2408,10 @@
 // localStorage é compartilhado entre TODAS as abas da mesma origem, então
 // gravar o token do Gestor ali derrubaria a sessão do Master em outras abas.
 // Login normal continua em localStorage (mantém a pessoa logada ao reabrir o navegador).
+window.addEventListener('storage', e => {
+  if (e.key !== 'impulsionar_token' || sessionStorage.getItem('impulsionar_token')) return;
+  if (e.newValue) { ESTADO.token = e.newValue; try { ESTADO.usuario = JSON.parse(localStorage.getItem('impulsionar_usuario') || 'null') || ESTADO.usuario; } catch (er) {} }
+});
 function armazenamentoSessaoAtual() {
   return sessionStorage.getItem('impulsionar_token') ? sessionStorage : localStorage;
 }
@@ -2428,14 +2432,24 @@ function mostrarToast(msg, ehErro) {
 
 async function api(caminho, opcoes = {}) {
   const headers = Object.assign({ 'Content-Type': 'application/json' }, opcoes.headers || {});
-  if (ESTADO.token) headers['Authorization'] = 'Bearer ' + ESTADO.token;
+  const tokenUsado = ESTADO.token;
+  if (tokenUsado) headers['Authorization'] = 'Bearer ' + tokenUsado;
   const resp = await fetch(caminho, Object.assign({}, opcoes, { headers }));
   // O servidor renova a sessão sozinho enquanto a pessoa usa o sistema.
   const novoToken = resp.headers.get('X-Novo-Token');
   if (novoToken && ESTADO.token) { ESTADO.token = novoToken; try { armazenamentoSessaoAtual().setItem('impulsionar_token', novoToken); } catch (e) {} }
   if (resp.status === 401 || resp.status === 403) {
     const dados = await resp.json().catch(() => ({}));
-    if ((resp.status === 401 || dados.sessaoExpirada || /token inválido ou expirado/i.test(dados.error || '')) && !opcoes._semLogout && ESTADO.token) {
+    if ((resp.status === 401 || dados.sessaoExpirada || /token inválido ou expirado/i.test(dados.error || '')) && !opcoes._semLogout && ESTADO.token && tokenUsado === ESTADO.token) {
+      // Login velho desta aba: some só daqui. Se outra aba já entrou com um login novo, esta passa a usar o novo
+      // (assim uma aba antiga ou o app instalado nunca derruba o login que acabou de ser feito).
+      try { if (sessionStorage.getItem('impulsionar_token') === tokenUsado) ['impulsionar_token', 'impulsionar_usuario', 'impulsionar_master_backup'].forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
+      const outroLogin = localStorage.getItem('impulsionar_token');
+      if (outroLogin && outroLogin !== tokenUsado && !opcoes._repetido) {
+        ESTADO.token = outroLogin;
+        try { ESTADO.usuario = JSON.parse(localStorage.getItem('impulsionar_usuario') || 'null') || ESTADO.usuario; } catch (e) {}
+        return api(caminho, Object.assign({}, opcoes, { _repetido: true }));
+      }
       sair(true);
       mostrarToast(dados.error || 'Sua sessão expirou. Faça login novamente.', true);
       throw new Error(dados.error || 'Sessão expirada.');
@@ -2517,6 +2531,7 @@ document.getElementById('form-login').addEventListener('submit', async (ev) => {
     });
     const dados = await resp.json();
     if (!resp.ok) { erroEl.textContent = dados.error || 'Erro de ligação ao servidor.'; return; }
+    ['impulsionar_token', 'impulsionar_usuario', 'impulsionar_master_backup'].forEach(k => { try { sessionStorage.removeItem(k); } catch (e) {} });
     ESTADO.token = dados.token;
     ESTADO.usuario = dados.user;
     localStorage.setItem('impulsionar_token', dados.token);
