@@ -2,8 +2,9 @@
 # Atualiza o Impulsionar com a última versão do GitHub (sem perder dados).
 set -e
 cd /opt/impulsionar
+ARQS="-f hospedagem/docker-compose.junto.yml"; grep -q "^REDE_CADDY=" .env && ARQS="$ARQS -f hospedagem/docker-compose.rede.yml"
 bash hospedagem/backup.sh
 git pull
-docker compose --env-file .env -f hospedagem/docker-compose.junto.yml up -d --build
+docker compose --env-file .env $ARQS up -d --build
 docker image prune -f >/dev/null
 echo "✅ Atualizado."

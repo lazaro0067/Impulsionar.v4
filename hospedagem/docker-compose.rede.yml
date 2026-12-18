@@ -1,0 +1,12 @@
+# Coloca o Impulsionar na mesma rede do Caddy do Ecossistema (o Caddy chama ele por "impulsionar:3000").
+# Usado junto com docker-compose.junto.yml quando o .env tem REDE_CADDY (gerado por ligar-caddy-eco.sh).
+services:
+  app:
+    networks:
+      default: {}
+      caddy:
+        aliases: [impulsionar]
+networks:
+  caddy:
+    external: true
+    name: ${REDE_CADDY}
